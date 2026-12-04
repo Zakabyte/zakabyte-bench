@@ -1,0 +1,33 @@
+{
+ "task": "B2",
+ "model": "claude",
+ "agent": "claude",
+ "model_id": null,
+ "label": "CLAUDE (Claude Code)",
+ "run_id": "20261203-204819",
+ "prompt_sha256": "0bda6cdb6d5b22ece66fac68b22d0faafcaf6e1e95c7afa413efbcf8fe2b3cee",
+ "finish_s": 405.6,
+ "stop_reason": "finished",
+ "cost_usd": 0.7026,
+ "tokens": {
+  "input": 4,
+  "output": 53807,
+  "reasoning": 0,
+  "cache_read": 74912,
+  "cache_write": 59804,
+  "total": 53811
+ },
+ "tool_calls": {
+  "write": 1
+ },
+ "models_used": {
+  "claude-sonnet-5-5": 2
+ },
+ "ttft_s": 270.14,
+ "declared_max_output": null,
+ "effective_output_limit": null,
+ "note": null,
+ "browser_test_clicked": [
+  "start"
+ ]
+}

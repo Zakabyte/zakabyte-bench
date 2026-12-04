@@ -1,0 +1,3 @@
+(function(){var h=document.documentElement,k='zb-lang';function set(l){h.setAttribute('data-lang',l);h.lang=l;h.dir=l==='ar'?'rtl':'ltr';try{localStorage.setItem(k,l)}catch(e){}}
+var s=null;try{s=localStorage.getItem(k)}catch(e){}if(s==='en'||s==='ar')set(s);
+document.addEventListener('DOMContentLoaded',function(){document.getElementById('langbtn').addEventListener('click',function(){set(h.getAttribute('data-lang')==='ar'?'en':'ar')})})})();

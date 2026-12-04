@@ -1,0 +1,39 @@
+{
+ "task": "B1",
+ "model": "opus",
+ "agent": "claude",
+ "model_id": "claude-opus-5-5",
+ "label": "Claude Opus 5.5 (Claude Code)",
+ "run_id": "20261203-211601",
+ "prompt_sha256": "9046f026d193cbef6b3d8a7f63bc3f1f12c0841d8882ac206469edc398556da3",
+ "finish_s": 671.1,
+ "stop_reason": "finished",
+ "cost_usd": 2.1569,
+ "tokens": {
+  "input": 6,
+  "output": 81740,
+  "reasoning": 0,
+  "cache_read": 194429,
+  "cache_write": 88852,
+  "total": 81746
+ },
+ "tool_calls": {
+  "write": 1,
+  "edit": 4,
+  "bash": 1
+ },
+ "models_used": {
+  "claude-opus-5-5": 3
+ },
+ "ttft_s": 305.56,
+ "declared_max_output": null,
+ "effective_output_limit": null,
+ "note": null,
+ "browser_test_clicked": [
+  "lang-ar",
+  "lang-en",
+  "lang-fr",
+  "lang-tr",
+  "dark-mode"
+ ]
+}

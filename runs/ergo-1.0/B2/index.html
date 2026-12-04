@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Lighthouse Run | سباق المنارة</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, Tahoma, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #071526;
+    }
+
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      display: block;
+      touch-action: none;
+    }
+
+    #hud {
+      position: fixed;
+      z-index: 5;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .hud-card {
+      min-width: 112px;
+      padding: 9px 16px;
+      text-align: center;
+      color: #f5fbff;
+      background: rgba(5, 17, 31, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 14px;
+      box-shadow: 0 5px 22px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(7px);
+      -webkit-backdrop-filter: blur(7px);
+    }
+
+    .hud-label {
+      display: block;
+      margin-bottom: 2px;
+      color: #c4d8e8;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .hud-value {
+      display: block;
+      font-size: 23px;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #timeCard.danger {
+      color: #ffd4c8;
+      border-color: rgba(255, 116, 87, 0.75);
+      background: rgba(112, 26, 20, 0.68);
+    }
+
+    #overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      background: rgba(2, 8, 17, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      transition: opacity 220ms ease;
+    }
+
+    #overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: min(92vw, 480px);
+      padding: 30px;
+      text-align: center;
+      color: #f4f9ff;
+      background: linear-gradient(155deg, rgba(13, 32, 51, 0.95), rgba(5, 16, 30, 0.95));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 24px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.46);
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 7vw, 46px);
+      line-height: 1.12;
+      color: #fff4cf;
+    }
+
+    h1 span,
+    .tagline .ar,
+    .instructions .ar,
+    .primary .ar {
+      display: block;
+    }
+
+    h1 span {
+      margin-top: 5px;
+      font-size: 0.68em;
+    }
+
+    .tagline {
+      margin: 0 auto 20px;
+      color: #d4e4ef;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .instructions {
+      margin: 0 0 22px;
+      padding: 14px 16px;
+      color: #bfd3e1;
+      background: rgba(255, 255, 255, 0.055);
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .instructions strong {
+      color: #ffffff;
+    }
+
+    .primary {
+      min-width: 190px;
+      padding: 13px 26px;
+      cursor: pointer;
+      color: #15202a;
+      background: linear-gradient(#ffe79a, #ffc95c);
+      border: 0;
+      border-radius: 999px;
+      box-shadow: 0 7px 24px rgba(255, 196, 77, 0.28);
+      font: inherit;
+      font-size: 18px;
+      font-weight: 800;
+      transition: transform 120ms ease, filter 120ms ease;
+    }
+
+    .primary:hover {
+      filter: brightness(1.07);
+      transform: translateY(-1px);
+    }
+
+    .primary:active {
+      transform: translateY(1px);
+    }
+
+    .primary:focus-visible,
+    .touch-button:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .primary .ar {
+      margin-top: 1px;
+      font-size: 15px;
+    }
+
+    #gameOverTitle {
+      color: #ffd5bd;
+    }
+
+    #gameOverReason {
+      min-height: 50px;
+      margin: 0 0 16px;
+      color: #d1dfeb;
+      line-height: 1.6;
+    }
+
+    .results {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .result {
+      flex: 1;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+    }
+
+    .result span {
+      display: block;
+      color: #bcd0de;
+      font-size: 12px;
+    }
+
+    .result strong {
+      display: block;
+      margin-top: 3px;
+      font-size: 30px;
+    }
+
+    #newBest {
+      margin: 0 0 16px;
+      color: #ffe182;
+      font-weight: 800;
+    }
+
+    #touchControls {
+      position: fixed;
+      z-index: 6;
+      right: 0;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+
+    .touch-label {
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 11px;
+      text-shadow: 0 1px 4px #000;
+    }
+
+    .touch-pad {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .touch-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .touch-button {
+      width: 64px;
+      height: 58px;
+      padding: 0;
+      color: #ffffff;
+      background: rgba(6, 20, 35, 0.64);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 17px;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.25);
+      font: inherit;
+      font-size: 24px;
+      touch-action: none;
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+    }
+
+    .touch-button.pressed {
+      color: #172331;
+      background: rgba(255, 221, 128, 0.9);
+      transform: scale(0.96);
+    }
+
+    @media (pointer: coarse), (max-width: 720px) {
+      #touchControls.active {
+        display: flex;
+      }
+
+      .hud-card {
+        min-width: 94px;
+        padding: 8px 11px;
+      }
+
+      .hud-value {
+        font-size: 20px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      #hud {
+        gap: 6px;
+      }
+
+      .hud-card {
+        min-width: 88px;
+        padding: 7px 8px;
+      }
+
+      .hud-label {
+        font-size: 9px;
+      }
+
+      .card {
+        padding: 24px 20px;
+      }
+    }
+  </style>
+  <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+  <div id="hud">
+    <div class="hud-card">
+      <span class="hud-label">Score | النقاط</span>
+      <span class="hud-value" id="scoreValue">0</span>
+    </div>
+    <div class="hud-card">
+      <span class="hud-label">Best | الأفضل</span>
+      <span class="hud-value" id="bestValue">0</span>
+    </div>
+    <div class="hud-card" id="timeCard">
+      <span class="hud-label">Time | الوقت</span>
+      <span class="hud-value" id="timeValue">1:00</span>
+    </div>
+  </div>
+
+  <div id="overlay" class="show">
+    <section class="card" id="startScreen">
+      <h1>
+        Lighthouse Run
+        <span lang="ar" dir="rtl">سباق المنارة</span>
+      </h1>
+      <p class="tagline">
+        Collect coins and avoid the rocks as day turns to night.
+        <span class="ar" lang="ar" dir="rtl">اجمع العملات وتجنّب الصخور بينما يتحوّل النهار إلى ليل.</span>
+      </p>
+      <div class="instructions">
+        <strong>WASD / Arrow Keys</strong> to steer · <strong>Touch buttons</strong> on mobile
+        <span class="ar" lang="ar" dir="rtl"><strong>WASD أو مفاتيح الأسهم</strong> للقيادة · <strong>أزرار اللمس</strong> على الهاتف</span>
+        Up / W accelerates · Down / S reverses · Left / Right steers
+        <span class="ar" lang="ar" dir="rtl">أعلى / W للتسارع · أسفل / S للرجوع · يسار / يمين للتوجيه</span>
+      </div>
+      <button class="primary" id="startButton" type="button">
+        Start
+        <span class="ar" lang="ar" dir="rtl">ابدأ</span>
+      </button>
+    </section>
+
+    <section class="card" id="gameOverScreen" hidden>
+      <h1 id="gameOverTitle">Shipwrecked!</h1>
+      <p id="gameOverReason"></p>
+      <div class="results">
+        <div class="result">
+          <span>Score | النقاط</span>
+          <strong id="finalScore">0</strong>
+        </div>
+        <div class="result">
+          <span>Best | الأفضل</span>
+          <strong id="finalBest">0</strong>
+        </div>
+      </div>
+      <p id="newBest" hidden>New Best! | رقم قياسي جديد!</p>
+      <button class="primary" id="restartButton" type="button">
+        Restart
+        <span class="ar" lang="ar" dir="rtl">إعادة</span>
+      </button>
+    </section>
+  </div>
+
+  <div id="touchControls">
+    <span class="touch-label">Steer | توجيه</span>
+    <div class="touch-pad">
+      <button class="touch-button" type="button" data-action="left" aria-label="Left | يسار">◀</button>
+      <div class="touch-vertical">
+        <button class="touch-button" type="button" data-action="up" aria-label="Forward | تقدم">▲</button>
+        <button class="touch-button" type="button" data-action="down" aria-label="Reverse | رجوع">▼</button>
+      </div>
+      <button class="touch-button" type="button" data-action="right" aria-label="Right | يمين">▶</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const scoreValue = document.getElementById('scoreValue');
+    const bestValue = document.getElementById('bestValue');
+    const timeValue = document.getElementById('timeValue');
+    const timeCard = document.getElementById('timeCard');
+    const overlay = document.getElementById('overlay');
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const gameOverTitle = document.getElementById('gameOverTitle');
+    const gameOverReason = document.getElementById('gameOverReason');
+    const finalScore = document.getElementById('finalScore');
+    const finalBest = document.getElementById('finalBest');
+    const newBest = document.getElementById('newBest');
+    const touchControls = document.getElementById('touchControls');
+
+    const STATE = { START: 0, PLAYING: 1, GAME_OVER: 2 };
+    const GAME_DURATION = 60;
+    const MAX_COINS = 10;
+    const WORLD_LIMIT = 76;
+    const STORAGE_KEY = 'lighthouseRunBest';
+
+    let state = STATE.START;
+    let score = 0;
+    let best = loadBest();
+    let elapsed = 0;
+    let worldTime = 0;
+    let heading = Math.PI;
+    let speed = 0;
+    let spawnTimer = 0;
+    let lastSteer = 0;
+
+    const keys = { up: false, down: false, left: false, right: false };
+    const touch = { up: false, down: false, left: false, right: false };
+    const hazards = [];
+    const coins = [];
+
+    let seed = 873421;
+    function randomSetup() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    function loadBest() {
+      try {
+        const value = Number.parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10);
+        return Number.isFinite(value) && value > 0 ? value : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveBest() {
+      try {
+        localStorage.setItem(STORAGE_KEY, String(best));
+      } catch {
+      }
+    }
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x83c7e5);
+    scene.fog = new THREE.Fog(0x83c7e5, 65, 180);
+
+    const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.1, 400);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.domElement.setAttribute('aria-label', 'Lighthouse Run 3D game | لعبة سباق المنارة');
+    document.body.appendChild(renderer.domElement);
+
+    const world = new THREE.Group();
+    scene.add(world);
+
+    const hemisphere = new THREE.HemisphereLight(0xc9e7ff, 0x344132, 1.1);
+    scene.add(hemisphere);
+
+    const sun = new THREE.DirectionalLight(0xfff2d2, 2.2);
+    sun.position.set(55, 80, 40);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -55;
+    sun.shadow.camera.right = 55;
+    sun.shadow.camera.top = 55;
+    sun.shadow.camera.bottom = -55;
+    sun.shadow.camera.near = 1;
+    sun.shadow.camera.far = 190;
+    sun.shadow.bias = -0.00035;
+    sun.shadow.normalBias = 0.035;
+    scene.add(sun);
+    scene.add(sun.target);
+
+    const nightFill = new THREE.DirectionalLight(0x819fdf, 0.12);
+    nightFill.position.set(-35, 50, -45);
+    scene.add(nightFill);
+
+    function makeMesh(geometry, material, parent = world, x = 0, y = 0, z = 0) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(x, y, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    const rockGeometry = new THREE.DodecahedronGeometry(1, 0);
+    const rockMaterials = [
+      new THREE.MeshStandardMaterial({ color: 0x59616a, roughness: 0.95, flatShading: true }),
+      new THREE.MeshStandardMaterial({ color: 0x6c7070, roughness: 0.95, flatShading: true }),
+      new THREE.MeshStandardMaterial({ color: 0x4b555e, roughness: 0.95, flatShading: true })
+    ];
+
+    const islandMaterial = new THREE.MeshStandardMaterial({
+      color: 0x657064,
+      roughness: 1,
+      flatShading: true
+    });
+
+    const island = makeMesh(
+      new THREE.CylinderGeometry(7.4, 10.2, 3.2, 11, 1),
+      islandMaterial,
+      world,
+      0,
+      0.2,
+      0
+    );
+    island.rotation.y = 0.18;
+
+    for (let i = 0; i < 14; i++) {
+      const angle = randomSetup() * Math.PI * 2;
+      const radius = 6.6 + randomSetup() * 2.1;
+      const scale = 0.75 + randomSetup() * 1.05;
+      const rock = makeMesh(
+        rockGeometry,
+        rockMaterials[i % rockMaterials.length],
+        world,
+        Math.cos(angle) * radius,
+        0.35 + randomSetup() * 0.55,
+        Math.sin(angle) * radius
+      );
+      rock.scale.set(scale, scale * (0.65 + randomSetup() * 0.5), scale * (0.8 + randomSetup() * 0.35));
+      rock.rotation.set(randomSetup(), randomSetup() * Math.PI, randomSetup());
+    }
+
+    const foamMaterial = new THREE.MeshBasicMaterial({
+      color: 0xd9f5ef,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const foam = makeMesh(new THREE.RingGeometry(9.1, 10.7, 64), foamMaterial, world, 0, 0.43, 0);
+    foam.rotation.x = -Math.PI / 2;
+    foam.castShadow = false;
+    foam.receiveShadow = false;
+
+    const whiteMaterial = new THREE.MeshStandardMaterial({ color: 0xf2ead9, roughness: 0.82 });
+    const redMaterial = new THREE.MeshStandardMaterial({ color: 0xc84940, roughness: 0.8 });
+    const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x263139, roughness: 0.7, metalness: 0.25 });
+    const metalMaterial = new THREE.MeshStandardMaterial({ color: 0x38434a, roughness: 0.48, metalness: 0.72 });
+
+    for (let i = 0; i < 6; i++) {
+      const lowerRadius = 2.8 - i * (1 / 6);
+      const upperRadius = 2.8 - (i + 1) * (1 / 6);
+      makeMesh(
+        new THREE.CylinderGeometry(upperRadius, lowerRadius, 2.03, 24),
+        i % 2 === 0 ? redMaterial : whiteMaterial,
+        world,
+        0,
+        2.815 + i * 2,
+        0
+      );
+    }
+
+    makeMesh(new THREE.CylinderGeometry(2.9, 3, 0.35, 24), darkMaterial, world, 0, 1.98, 0);
+    makeMesh(new THREE.BoxGeometry(1.15, 2.05, 0.2), darkMaterial, world, 0, 2.95, 2.77);
+    makeMesh(new THREE.BoxGeometry(0.18, 0.18, 0.35), metalMaterial, world, 0.34, 3, 2.94);
+    makeMesh(new THREE.BoxGeometry(0.62, 0.9, 0.13), darkMaterial, world, 0, 8.05, 2.34);
+    makeMesh(new THREE.BoxGeometry(0.55, 0.8, 0.13), darkMaterial, world, 0, 11.35, 2.17);
+
+    makeMesh(new THREE.CylinderGeometry(2.75, 2.75, 0.3, 24), metalMaterial, world, 0, 14.05, 0);
+    makeMesh(new THREE.CylinderGeometry(2.45, 2.6, 0.25, 24), darkMaterial, world, 0, 14.33, 0);
+
+    const railing = makeMesh(new THREE.TorusGeometry(2.46, 0.065, 7, 40), metalMaterial, world, 0, 14.95, 0);
+    railing.rotation.x = Math.PI / 2;
+
+    for (let i = 0; i < 12; i++) {
+      const angle = i / 12 * Math.PI * 2;
+      makeMesh(
+        new THREE.CylinderGeometry(0.045, 0.045, 0.85, 6),
+        metalMaterial,
+        world,
+        Math.cos(angle) * 2.46,
+        14.58,
+        Math.sin(angle) * 2.46
+      );
+    }
+
+    const glassMaterial = new THREE.MeshStandardMaterial({
+      color: 0xa9d8df,
+      transparent: true,
+      opacity: 0.26,
+      roughness: 0.12,
+      metalness: 0.15,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const glass = makeMesh(new THREE.CylinderGeometry(1.67, 1.67, 2.25, 16, 1, true), glassMaterial, world, 0, 15.5, 0);
+    glass.castShadow = false;
+
+    for (let i = 0; i < 8; i++) {
+      const angle = i / 8 * Math.PI * 2;
+      const frame = makeMesh(
+        new THREE.CylinderGeometry(0.055, 0.055, 2.4, 6),
+        metalMaterial,
+        world,
+        Math.cos(angle) * 1.67,
+        15.5,
+        Math.sin(angle) * 1.67
+      );
+      frame.rotation.y = -angle;
+    }
+
+    const lampMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffedb5,
+      emissive: 0xffc64d,
+      emissiveIntensity: 3,
+      roughness: 0.25
+    });
+    makeMesh(new THREE.SphereGeometry(0.83, 18, 12), lampMaterial, world, 0, 15.55, 0);
+    makeMesh(new THREE.CylinderGeometry(1.82, 1.82, 0.2, 20), metalMaterial, world, 0, 16.68, 0);
+    makeMesh(new THREE.ConeGeometry(2.25, 1.75, 24), redMaterial, world, 0, 17.62, 0);
+    makeMesh(new THREE.SphereGeometry(0.16, 10, 8), metalMaterial, world, 0, 18.62, 0);
+
+    const lampLight = new THREE.PointLight(0xffca68, 45, 38, 2);
+    lampLight.position.set(0, 15.6, 0);
+    scene.add(lampLight);
+
+    const beamPivot = new THREE.Group();
+    beamPivot.position.set(0, 15.55, 0);
+    scene.add(beamPivot);
+
+    const beamLength = 44;
+    const beamGeometry = new THREE.ConeGeometry(7.5, beamLength, 28, 1, true);
+    beamGeometry.rotateZ(Math.PI / 2);
+    beamGeometry.translate(beamLength / 2, 0, 0);
+    const beamMaterial = new THREE.MeshBasicMaterial({
+      color: 0xfff0ae,
+      transparent: true,
+      opacity: 0.035,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false
+    });
+    const beam = new THREE.Mesh(beamGeometry, beamMaterial);
+    beam.rotation.z = -0.055;
+    beam.renderOrder = 2;
+    beamPivot.add(beam);
+
+    const beamLight = new THREE.SpotLight(0xffe7a1, 80, 90, 0.21, 0.5, 1.6);
+    beamLight.position.set(0, 0, 0);
+    beamLight.target.position.set(45, -7, 0);
+    beamPivot.add(beamLight);
+    beamPivot.add(beamLight.target);
+
+    function addHazard(x, z, scale) {
+      const rock = makeMesh(
+        rockGeometry,
+        rockMaterials[Math.floor(randomSetup() * rockMaterials.length)],
+        world,
+        x,
+        0.15,
+        z
+      );
+      const scaleY = scale * (0.65 + randomSetup() * 0.45);
+      const scaleZ = scale * (0.8 + randomSetup() * 0.4);
+      rock.scale.set(scale, scaleY, scaleZ);
+      rock.rotation.set(randomSetup() * 0.4, randomSetup() * Math.PI, randomSetup() * 0.3);
+      hazards.push({ x, z, radius: scale * Math.max(1, scaleZ / scale) * 0.88 });
+    }
+
+    let rocksPlaced = 0;
+    let rockAttempts = 0;
+    while (rocksPlaced < 18 && rockAttempts++ < 400) {
+      const angle = randomSetup() * Math.PI * 2;
+      const radius = 15 + randomSetup() * 55;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const scale = 0.9 + randomSetup() * 1.55;
+      if (Math.hypot(x, z - 30) < 8 + scale) continue;
+      if (hazards.some(rock => Math.hypot(x - rock.x, z - rock.z) < rock.radius + scale + 3)) continue;
+      addHazard(x, z, scale);
+      rocksPlaced++;
+    }
+
+    const waterGeometry = new THREE.PlaneGeometry(240, 240, 64, 64);
+    waterGeometry.rotateX(-Math.PI / 2);
+    const waterMaterial = new THREE.MeshPhongMaterial({
+      color: 0x0b718c,
+      specular: 0x8bc4d2,
+      shininess: 85,
+      transparent: true,
+      opacity: 0.96
+    });
+    const water = new THREE.Mesh(waterGeometry, waterMaterial);
+    water.receiveShadow = true;
+    scene.add(water);
+
+    function waveHeight(x, z, time) {
+      return Math.sin(x * 0.18 + time * 1.15) * 0.22
+        + Math.cos(z * 0.16 + time * 0.9) * 0.18
+        + Math.sin((x + z) * 0.075 + time * 0.55) * 0.16;
+    }
+
+    const boat = new THREE.Group();
+    const boatModel = new THREE.Group();
+    boat.add(boatModel);
+    scene.add(boat);
+
+    const hullMaterial = new THREE.MeshStandardMaterial({ color: 0xb95132, roughness: 0.68 });
+    const trimMaterial = new THREE.MeshStandardMaterial({ color: 0xf1dfba, roughness: 0.75 });
+    const seatMaterial = new THREE.MeshStandardMaterial({ color: 0x6d3927, roughness: 0.9 });
+
+    const hull = makeMesh(new THREE.SphereGeometry(1, 16, 9), hullMaterial, boatModel, 0, 0.58, 0);
+    hull.scale.set(0.98, 0.44, 1.45);
+    const bow = makeMesh(new THREE.ConeGeometry(0.73, 1.25, 4), hullMaterial, boatModel, 0, 0.59, 1.38);
+    bow.rotation.x = Math.PI / 2;
+    bow.rotation.y = Math.PI / 4;
+    makeMesh(new THREE.BoxGeometry(1.55, 0.15, 2.05), trimMaterial, boatModel, 0, 0.88, -0.12);
+    makeMesh(new THREE.BoxGeometry(1.02, 0.12, 1.15), darkMaterial, boatModel, 0, 0.98, -0.15);
+    makeMesh(new THREE.BoxGeometry(1.08, 0.14, 0.32), seatMaterial, boatModel, 0, 1.1, -0.48);
+    makeMesh(new THREE.BoxGeometry(0.95, 0.55, 0.12), glassMaterial, boatModel, 0, 1.3, 0.42);
+
+    const boatLampMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffe6a1,
+      emissive: 0xffb33d,
+      emissiveIntensity: 2.5
+    });
+    makeMesh(new THREE.SphereGeometry(0.12, 10, 8), boatLampMaterial, boatModel, 0, 1.25, -0.75);
+
+    const boatLight = new THREE.PointLight(0xffc76d, 7, 10, 2);
+    boatLight.position.set(0, 1.55, 0.55);
+    boat.add(boatLight);
+
+    const wakeMaterial = new THREE.MeshBasicMaterial({
+      color: 0xd6f5f1,
+      transparent: true,
+      opacity: 0.16,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    const wake = makeMesh(new THREE.PlaneGeometry(1.7, 3.2), wakeMaterial, boat, 0, 0.22, -1.8);
+    wake.rotation.x = -Math.PI / 2;
+    wake.castShadow = false;
+    wake.receiveShadow = false;
+
+    const coinCoreGeometry = new THREE.CylinderGeometry(0.62, 0.62, 0.16, 20);
+    coinCoreGeometry.rotateX(Math.PI / 2);
+    const coinRingGeometry = new THREE.TorusGeometry(0.57, 0.07, 8, 20);
+    const coinMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffc92f,
+      emissive: 0x9b5700,
+      emissiveIntensity: 0.35,
+      metalness: 0.75,
+      roughness: 0.24
+    });
+    const coinEdgeMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffdf62,
+      emissive: 0xa76400,
+      emissiveIntensity: 0.25,
+      metalness: 0.8,
+      roughness: 0.2
+    });
+
+    function validCoinPosition(x, z) {
+      const radius = Math.hypot(x, z);
+      if (radius < 13 || radius > 70) return false;
+      if (Math.hypot(x - boat.position.x, z - boat.position.z) < 5) return false;
+      for (const rock of hazards) {
+        if (Math.hypot(x - rock.x, z - rock.z) < rock.radius + 2.3) return false;
+      }
+      for (const coin of coins) {
+        if (Math.hypot(x - coin.group.position.x, z - coin.group.position.z) < 3) return false;
+      }
+      return true;
+    }
+
+    function spawnCoin() {
+      let x = 0;
+      let z = 0;
+      for (let attempt = 0; attempt < 80; attempt++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(15 * 15 + Math.random() * (70 * 70 - 15 * 15));
+        x = Math.cos(angle) * radius;
+        z = Math.sin(angle) * radius;
+        if (validCoinPosition(x, z)) break;
+      }
+
+      const group = new THREE.Group();
+      const core = makeMesh(coinCoreGeometry, coinMaterial, group);
+      const edge = makeMesh(coinRingGeometry, coinEdgeMaterial, group);
+      core.castShadow = true;
+      edge.castShadow = true;
+      group.position.set(x, waveHeight(x, z, worldTime) + 1.1, z);
+      scene.add(group);
+      coins.push({ group, phase: Math.random() * Math.PI * 2 });
+    }
+
+    function resetCoins() {
+      for (const coin of coins) scene.remove(coin.group);
+      coins.length = 0;
+      for (let i = 0; i < MAX_COINS; i++) spawnCoin();
+      spawnTimer = 0;
+    }
+
+    const starPositions = [];
+    for (let i = 0; i < 650; i++) {
+      const angle = randomSetup() * Math.PI * 2;
+      const elevation = 0.12 + randomSetup() * 1.35;
+      const radius = 145;
+      starPositions.push(
+        Math.cos(angle) * Math.cos(elevation) * radius,
+        Math.sin(elevation) * radius,
+        Math.sin(angle) * Math.cos(elevation) * radius
+      );
+    }
+    const starGeometry = new THREE.BufferGeometry();
+    starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+    const starMaterial = new THREE.PointsMaterial({
+      color: 0xe5efff,
+      size: 0.62,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      fog: false
+    });
+    const stars = new THREE.Points(starGeometry, starMaterial);
+    scene.add(stars);
+
+    const sunMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(4, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xffe6a0, transparent: true, fog: false })
+    );
+    scene.add(sunMesh);
+
+    const moonMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(3, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0xdce8ff, transparent: true, opacity: 0, fog: false })
+    );
+    moonMesh.position.set(-65, 55, -95);
+    scene.add(moonMesh);
+
+    const skyColor = new THREE.Color();
+    const daySky = new THREE.Color(0x82c8e5);
+    const nightSky = new THREE.Color(0x030918);
+    const duskSky = new THREE.Color(0xb65d50);
+    const dayWater = new THREE.Color(0x0b718c);
+    const nightWater = new THREE.Color(0x06182e);
+    const daySun = new THREE.Color(0xfff2d2);
+    const duskSun = new THREE.Color(0xff9b68);
+    const desiredCamera = new THREE.Vector3();
+    const cameraTarget = new THREE.Vector3();
+    const cameraLook = new THREE.Vector3(0, 1, 30);
+
+    function updateEnvironment(time, dt) {
+      const cycle = state === STATE.START ? 0.055 : Math.min(elapsed / GAME_DURATION, 1);
+      const sunHeight = Math.cos(cycle * Math.PI);
+      const daylight = THREE.MathUtils.smoothstep(sunHeight, -0.18, 0.45);
+      const night = 1 - daylight;
+      const dusk = Math.sin(cycle * Math.PI);
+
+      skyColor.copy(nightSky).lerp(daySky, daylight).lerp(duskSky, dusk * 0.34);
+      scene.background.copy(skyColor);
+      scene.fog.color.copy(skyColor);
+      scene.fog.near = 65 - night * 12;
+      scene.fog.far = 180 - night * 32;
+
+      hemisphere.intensity = 0.16 + daylight * 0.96;
+      nightFill.intensity = 0.08 + night * 0.17;
+      sun.intensity = 0.09 + Math.max(0, sunHeight) * 2.15;
+      sun.color.copy(duskSun).lerp(daySun, daylight);
+      sun.position.set(Math.cos(cycle * Math.PI) * 70, Math.sin(cycle * Math.PI) * 76 + 9, 42);
+
+      waterMaterial.color.copy(nightWater).lerp(dayWater, daylight);
+      waterMaterial.shininess = 65 + daylight * 30;
+      starMaterial.opacity = Math.min(1, night * 1.25) * 0.9;
+      stars.visible = starMaterial.opacity > 0.02;
+      stars.rotation.y = time * 0.003;
+
+      sunMesh.position.copy(sun.position).multiplyScalar(1.8);
+      sunMesh.material.opacity = THREE.MathUtils.clamp(sunHeight * 1.5 + 0.25, 0, 1);
+      sunMesh.visible = sunMesh.material.opacity > 0.02;
+      moonMesh.material.opacity = night * 0.9;
+      moonMesh.visible = night > 0.12;
+
+      beamPivot.rotation.y = time * 0.52;
+      beamMaterial.opacity = 0.018 + night * 0.145;
+      beamLight.intensity = 45 + night * 1850;
+      lampLight.intensity = 15 + night * 60;
+      lampMaterial.emissiveIntensity = 1.5 + night * 4.5;
+      boatLampMaterial.emissiveIntensity = 1 + night * 3;
+      boatLight.intensity = 2 + night * 10;
+      foamMaterial.opacity = 0.23 + Math.sin(time * 1.7) * 0.055;
+      wakeMaterial.opacity = 0.08 + Math.min(Math.abs(speed) / 13, 1) * 0.2;
+
+      const positions = waterGeometry.attributes.position;
+      for (let i = 0; i < positions.count; i++) {
+        const x = positions.getX(i);
+        const z = positions.getZ(i);
+        positions.setY(i, waveHeight(x, z, time));
+      }
+      positions.needsUpdate = true;
+      waterGeometry.computeVertexNormals();
+
+      for (const coin of coins) {
+        coin.group.rotation.y += dt * 2.5;
+        coin.group.position.y = waveHeight(coin.group.position.x, coin.group.position.z, time)
+          + 1.08 + Math.sin(time * 2.2 + coin.phase) * 0.17;
+      }
+    }
+
+    function updateBoat(dt) {
+      const throttle = ((keys.up || touch.up) ? 1 : 0) - ((keys.down || touch.down) ? 1 : 0);
+      const steer = ((keys.left || touch.left) ? 1 : 0) - ((keys.right || touch.right) ? 1 : 0);
+      lastSteer = steer;
+
+      if (throttle !== 0) {
+        const acceleration = throttle * speed < 0 ? 16 : 9;
+        speed += throttle * acceleration * dt;
+      } else {
+        speed *= Math.exp(-1.15 * dt);
+      }
+      speed = THREE.MathUtils.clamp(speed, -5, 13);
+      if (Math.abs(speed) < 0.015) speed = 0;
+
+      if (steer !== 0) {
+        const direction = speed < 0 ? -1 : 1;
+        const authority = 0.32 + 0.68 * Math.min(Math.abs(speed) / 6, 1);
+        heading += steer * direction * authority * 1.7 * dt;
+      }
+
+      const forwardX = Math.sin(heading);
+      const forwardZ = Math.cos(heading);
+      boat.position.x += forwardX * speed * dt;
+      boat.position.z += forwardZ * speed * dt;
+
+      const distanceFromCenter = Math.hypot(boat.position.x, boat.position.z);
+      if (distanceFromCenter > WORLD_LIMIT) {
+        boat.position.x *= WORLD_LIMIT / distanceFromCenter;
+        boat.position.z *= WORLD_LIMIT / distanceFromCenter;
+        speed *= 0.82;
+      }
+
+      boat.rotation.y = heading;
+      boat.position.y = waveHeight(boat.position.x, boat.position.z, worldTime) * 0.72;
+      boatModel.position.y = 0.12 + Math.sin(worldTime * 2.4) * 0.055;
+      boatModel.rotation.z = THREE.MathUtils.lerp(
+        boatModel.rotation.z,
+        -lastSteer * Math.min(Math.abs(speed) / 8, 1) * 0.13,
+        1 - Math.exp(-dt * 7)
+      );
+      boatModel.rotation.x = Math.sin(worldTime * 1.8) * 0.018;
+      wake.scale.set(1, 0.65 + Math.min(Math.abs(speed) / 13, 1), 1);
+    }
+
+    function updateCamera(dt, snap = false) {
+      const forwardX = Math.sin(heading);
+      const forwardZ = Math.cos(heading);
+      desiredCamera.set(
+        boat.position.x - forwardX * 10.5,
+        boat.position.y + 6.7,
+        boat.position.z - forwardZ * 10.5
+      );
+      cameraTarget.set(
+        boat.position.x + forwardX * 4,
+        boat.position.y + 1.25,
+        boat.position.z + forwardZ * 4
+      );
+
+      if (snap) {
+        camera.position.copy(desiredCamera);
+        cameraLook.copy(cameraTarget);
+      } else {
+        camera.position.lerp(desiredCamera, 1 - Math.exp(-dt * 4.2));
+        cameraLook.lerp(cameraTarget, 1 - Math.exp(-dt * 6));
+      }
+      camera.lookAt(cameraLook);
+    }
+
+    function updateCoins(dt) {
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const coin = coins[i];
+        const dx = coin.group.position.x - boat.position.x;
+        const dz = coin.group.position.z - boat.position.z;
+        if (dx * dx + dz * dz < 4.4) {
+          scene.remove(coin.group);
+          coins.splice(i, 1);
+          score++;
+          scoreValue.textContent = String(score);
+          bestValue.textContent = String(Math.max(best, score));
+          spawnTimer = Math.min(spawnTimer, 0.18);
+        }
+      }
+
+      spawnTimer -= dt;
+      if (coins.length < MAX_COINS && spawnTimer <= 0) {
+        spawnCoin();
+        spawnTimer = 0.3;
+      }
+    }
+
+    function checkCollisions() {
+      if (Math.hypot(boat.position.x, boat.position.z) < 9.45) {
+        endGame('rock');
+        return;
+      }
+
+      for (const rock of hazards) {
+        const dx = boat.position.x - rock.x;
+        const dz = boat.position.z - rock.z;
+        const hitRadius = rock.radius + 0.7;
+        if (dx * dx + dz * dz < hitRadius * hitRadius) {
+          endGame('rock');
+          return;
+        }
+      }
+    }
+
+    function updateTimer() {
+      const remaining = Math.max(0, Math.ceil(GAME_DURATION - elapsed));
+      const minutes = Math.floor(remaining / 60);
+      const seconds = String(remaining % 60).padStart(2, '0');
+      timeValue.textContent = `${minutes}:${seconds}`;
+      timeCard.classList.toggle('danger', remaining <= 10);
+    }
+
+    function clearInput() {
+      for (const action of Object.keys(keys)) {
+        keys[action] = false;
+        touch[action] = false;
+      }
+      document.querySelectorAll('.touch-button.pressed').forEach(button => button.classList.remove('pressed'));
+    }
+
+    function startGame() {
+      clearInput();
+      score = 0;
+      elapsed = 0;
+      heading = Math.PI;
+      speed = 0;
+      lastSteer = 0;
+      boat.position.set(0, 0, 30);
+      boat.rotation.y = heading;
+      boatModel.rotation.set(0, 0, 0);
+      resetCoins();
+      scoreValue.textContent = '0';
+      bestValue.textContent = String(best);
+      updateTimer();
+      updateBoat(0);
+      updateCamera(0, true);
+      state = STATE.PLAYING;
+      overlay.classList.remove('show');
+      startScreen.hidden = false;
+      gameOverScreen.hidden = true;
+      touchControls.classList.add('active');
+    }
+
+    function endGame(reason) {
+      if (state !== STATE.PLAYING) return;
+      state = STATE.GAME_OVER;
+      speed = 0;
+      clearInput();
+      touchControls.classList.remove('active');
+
+      const isNewBest = score > best;
+      if (isNewBest) {
+        best = score;
+        saveBest();
+      }
+
+      bestValue.textContent = String(best);
+      finalScore.textContent = String(score);
+      finalBest.textContent = String(best);
+      newBest.hidden = !isNewBest;
+
+      if (reason === 'time') {
+        gameOverTitle.innerHTML = 'Time\'s Up!<span lang="ar" dir="rtl">انتهى الوقت!</span>';
+        gameOverReason.innerHTML = 'The run is complete. The lighthouse kept you safe.<span lang="ar" dir="rtl" style="display:block">اكتملت الجولة. أبقتك المنارة في أمان.</span>';
+      } else {
+        gameOverTitle.innerHTML = 'Shipwrecked!<span lang="ar" dir="rtl">تحطّم القارب!</span>';
+        gameOverReason.innerHTML = 'You hit a rock. Read the water and try again!<span lang="ar" dir="rtl" style="display:block">اصطدمت بصخرة. راقب الماء وحاول مرة أخرى!</span>';
+      }
+
+      startScreen.hidden = true;
+      gameOverScreen.hidden = false;
+      overlay.classList.add('show');
+    }
+
+    const keyMap = {
+      ArrowUp: 'up',
+      KeyW: 'up',
+      ArrowDown: 'down',
+      KeyS: 'down',
+      ArrowLeft: 'left',
+      KeyA: 'left',
+      ArrowRight: 'right',
+      KeyD: 'right'
+    };
+
+    window.addEventListener('keydown', event => {
+      const action = keyMap[event.code];
+      if (action) {
+        keys[action] = true;
+        event.preventDefault();
+      }
+      if (event.code === 'Enter' && state !== STATE.PLAYING) {
+        event.preventDefault();
+        startGame();
+      }
+      if (event.code === 'KeyR' && state === STATE.GAME_OVER) {
+        startGame();
+      }
+    });
+
+    window.addEventListener('keyup', event => {
+      const action = keyMap[event.code];
+      if (action) {
+        keys[action] = false;
+        event.preventDefault();
+      }
+    });
+
+    window.addEventListener('blur', clearInput);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearInput();
+    });
+
+    document.querySelectorAll('[data-action]').forEach(button => {
+      const action = button.dataset.action;
+      const release = () => {
+        touch[action] = false;
+        button.classList.remove('pressed');
+      };
+
+      button.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        button.setPointerCapture(event.pointerId);
+        touch[action] = true;
+        button.classList.add('pressed');
+      });
+      button.addEventListener('pointerup', release);
+      button.addEventListener('pointercancel', release);
+      button.addEventListener('lostpointercapture', release);
+      button.addEventListener('contextmenu', event => event.preventDefault());
+    });
+
+    document.getElementById('startButton').addEventListener('click', startGame);
+    document.getElementById('restartButton').addEventListener('click', startGame);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    bestValue.textContent = String(best);
+    boat.position.set(0, 0, 30);
+    boat.rotation.y = heading;
+    resetCoins();
+    updateBoat(0);
+    updateTimer();
+
+    let previousTime = performance.now();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const rawDt = Math.max((now - previousTime) / 1000, 0);
+      const dt = Math.min(rawDt, 0.05);
+      previousTime = now;
+      worldTime += dt;
+
+      updateEnvironment(worldTime, dt);
+
+      if (state === STATE.PLAYING) {
+        elapsed += Math.min(rawDt, 0.25);
+        if (elapsed >= GAME_DURATION) {
+          elapsed = GAME_DURATION;
+          updateTimer();
+          updateBoat(dt);
+          updateCoins(dt);
+          endGame('time');
+        } else {
+          updateBoat(dt);
+          checkCollisions();
+          if (state === STATE.PLAYING) updateCoins(dt);
+          updateTimer();
+        }
+        updateCamera(dt);
+      } else if (state === STATE.START) {
+        const angle = worldTime * 0.075;
+        camera.position.set(Math.sin(angle) * 39, 19, Math.cos(angle) * 39);
+        camera.lookAt(0, 7, 0);
+        boat.position.y = waveHeight(boat.position.x, boat.position.z, worldTime) * 0.72;
+        boatModel.position.y = 0.12 + Math.sin(worldTime * 2.4) * 0.055;
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

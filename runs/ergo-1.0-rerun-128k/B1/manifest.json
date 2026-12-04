@@ -1,0 +1,47 @@
+{
+ "task": "B1",
+ "model": "ergo",
+ "agent": "opencode",
+ "model_id": "amazon-bedrock/global.amazon.ergo-1.0",
+ "label": "Amazon Ergo 1.0",
+ "run_id": "20261204-041150",
+ "prompt_sha256": "9046f026d193cbef6b3d8a7f63bc3f1f12c0841d8882ac206469edc398556da3",
+ "finish_s": 451.7,
+ "stop_reason": "finished",
+ "cost_usd": 0.4046,
+ "tokens": {
+  "input": 164,
+  "output": 69666,
+  "reasoning": 0,
+  "cache_read": 2690064,
+  "cache_write": 91819,
+  "total": 69830
+ },
+ "tool_calls": {
+  "bash": 30,
+  "todowrite": 3,
+  "write": 3,
+  "grep": 5,
+  "read": 6,
+  "edit": 17
+ },
+ "models_used": {},
+ "ttft_s": null,
+ "declared_max_output": 131072,
+ "effective_output_limit": {
+  "output": 131072,
+  "step_cap_env": "OPENCODE_EXPERIMENTAL_OUTPUT_TOKEN_MAX",
+  "opencode_version": "1.19.6",
+  "step_cap_env_value": 131072,
+  "model": "amazon-bedrock/global.amazon.ergo-1.0",
+  "context": 1048576
+ },
+ "note": "re-run: infrastructure/setup error (OpenCode default 32k cap), stated on screen",
+ "browser_test_clicked": [
+  "lang-ar(select)",
+  "lang-en(select)",
+  "lang-fr(select)",
+  "lang-tr(select)",
+  "dark-mode"
+ ]
+}

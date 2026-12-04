@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دفتر — ميزانية الأسرة بلا تعقيد</title>
+<meta name="description" content="دفتر: تطبيق لإدارة ميزانية الأسرة وتتبّع المصروفات والادخار.">
+<meta name="color-scheme" content="light dark">
+<script>
+/* Runs before first paint: restore language + theme, avoid flash. */
+(function(){
+  var d=document.documentElement,l='ar',t=null;
+  try{l=localStorage.getItem('daftar-lang')||'ar';t=localStorage.getItem('daftar-theme');}catch(e){}
+  if(['ar','en','fr','tr'].indexOf(l)<0)l='ar';
+  d.lang=l;d.dir=l==='ar'?'rtl':'ltr';
+  if(!t){t=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
+  d.setAttribute('data-theme',t);
+  d.className='js';
+})();
+</script>
+<style>
+:root{
+  --bg:#faf7f2; --bg2:#f2ede3; --surface:#ffffff; --text:#1c2b25; --muted:#4a5a53;
+  --primary:#0b6b4d; --primary-h:#085239; --on-primary:#ffffff; --accent:#b4620a;
+  --border:#e0d9cc; --focus:#0b57d0; --header:rgba(250,247,242,.88);
+  --shadow:0 1px 2px rgba(28,43,37,.06),0 8px 24px rgba(28,43,37,.07);
+  --shadow-h:0 2px 4px rgba(28,43,37,.08),0 16px 36px rgba(28,43,37,.14);
+  --seg1:#0b6b4d; --seg2:#d98a1f; --seg3:#7ab8a0; --blob:#e3efe7; --card:#ffffff; --line:#e6e0d3;
+  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,"Noto Sans",Tahoma,sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#0e1613; --bg2:#121d18; --surface:#17231d; --text:#e8f0eb; --muted:#a9bbb1;
+  --primary:#5fd8a8; --primary-h:#86e6c0; --on-primary:#062116; --accent:#f0b35a;
+  --border:#2a3a32; --focus:#8ab4ff; --header:rgba(14,22,19,.88);
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.3);
+  --shadow-h:0 2px 4px rgba(0,0,0,.5),0 16px 36px rgba(0,0,0,.5);
+  --seg1:#5fd8a8; --seg2:#f0b35a; --seg3:#3f7d66; --blob:#162a22; --card:#1b2a23; --line:#2a3a32;
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:1rem;line-height:1.65;overflow-x:hidden;transition:background .3s,color .3s}
+html[lang="ar"] body{line-height:1.9}
+img,svg{max-width:100%}
+h1,h2,h3,p,ul{margin:0}
+ul{padding:0;list-style:none}
+a{color:var(--primary)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:6px}
+.wrap{width:100%;max-width:1200px;margin-inline:auto;padding-inline:clamp(16px,4vw,32px)}
+.skip{position:absolute;inset-inline-start:12px;top:-60px;background:var(--primary);color:var(--on-primary);padding:10px 16px;border-radius:8px;z-index:100;text-decoration:none;font-weight:700}
+.skip:focus{top:8px}
+
+/* Header */
+header.site{position:sticky;top:0;z-index:50;background:var(--header);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.bar{display:flex;align-items:center;gap:12px;min-height:64px}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--text);font-weight:800;font-size:1.3rem;letter-spacing:-.01em;margin-inline-end:auto}
+.brand svg{width:32px;height:32px;flex:none}
+nav.main{display:none;gap:4px}
+nav.main a{color:var(--muted);text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600;font-size:.95rem;transition:color .2s,background .2s}
+nav.main a:hover{color:var(--text);background:var(--bg2)}
+.langs{display:flex;gap:2px;padding:3px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.langs button{min-width:36px;height:34px;padding:0 6px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:.82rem;color:var(--muted);transition:background .2s,color .2s,transform .2s}
+.langs button:hover{background:var(--bg2);color:var(--text)}
+.langs button[aria-pressed="true"]{background:var(--primary);color:var(--on-primary)}
+.icon-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:12px;background:var(--surface);transition:transform .2s,background .2s,box-shadow .2s}
+.icon-btn:hover{transform:translateY(-2px) rotate(-8deg);box-shadow:var(--shadow)}
+.icon-btn svg{width:20px;height:20px}
+.sun{display:none}
+:root[data-theme="dark"] .sun{display:block}
+:root[data-theme="dark"] .moon{display:none}
+.hdr-cta{display:none}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 26px;border-radius:14px;border:2px solid transparent;font-weight:700;font-size:1.02rem;text-decoration:none;background:var(--primary);color:var(--on-primary);transition:transform .2s,box-shadow .2s,background .2s;position:relative}
+.btn:hover{background:var(--primary-h);transform:translateY(-3px);box-shadow:0 10px 24px rgba(11,107,77,.28)}
+.btn:active{transform:translateY(-1px)}
+.btn svg{width:18px;height:18px;transition:transform .25s}
+.btn:hover svg{transform:translateX(4px)}
+[dir="rtl"] .btn svg{transform:scaleX(-1)}
+[dir="rtl"] .btn:hover svg{transform:scaleX(-1) translateX(4px)}
+.btn.ghost{background:transparent;color:var(--text);border-color:var(--border)}
+.btn.ghost:hover{background:var(--surface);border-color:var(--primary);box-shadow:var(--shadow)}
+.btn.sm{padding:9px 18px;font-size:.92rem;border-radius:11px}
+
+/* Hero */
+.hero{padding-block:clamp(40px,7vw,96px);background:radial-gradient(900px 500px at 85% -10%,var(--blob),transparent 70%)}
+[dir="rtl"] .hero{background:radial-gradient(900px 500px at 15% -10%,var(--blob),transparent 70%)}
+.hero-grid{display:grid;gap:40px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:6px 14px;border:1px solid var(--border);border-radius:999px;background:var(--surface);font-size:.88rem;font-weight:600;color:var(--muted);margin-bottom:20px}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--primary);animation:pulse 2s infinite}
+h1{font-size:clamp(2.1rem,5.4vw,3.8rem);line-height:1.15;letter-spacing:-.02em;font-weight:800}
+html[lang="ar"] h1{line-height:1.4;letter-spacing:0}
+h1 .hl{color:var(--primary);display:block}
+.lead{font-size:clamp(1.05rem,2vw,1.25rem);color:var(--muted);margin-top:20px;max-width:56ch}
+.hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.note{margin-top:18px;font-size:.9rem;color:var(--muted)}
+.art{width:100%;max-width:520px;margin-inline:auto}
+.art svg{width:100%;height:auto;display:block;overflow:visible}
+
+/* Illustration animation */
+.donut circle{transform-origin:100px 100px;transform:rotate(-90deg);animation:draw 1.6s cubic-bezier(.2,.7,.2,1) both}
+.donut .s2{animation-delay:.25s}.donut .s3{animation-delay:.5s}
+@keyframes draw{from{stroke-dasharray:0 277}}
+.bar-r{transform-box:fill-box;transform-origin:bottom;animation:grow 1s cubic-bezier(.2,.7,.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.coin{animation:float 5s ease-in-out infinite}
+.coin.c2{animation-duration:6.5s;animation-delay:-2s}
+.coin.c3{animation-duration:4.5s;animation-delay:-1s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.card-float{animation:bob 7s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.row-pulse{animation:blink 3s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(11,107,77,.5)}70%{box-shadow:0 0 0 8px rgba(11,107,77,0)}}
+
+/* Sections */
+section{padding-block:clamp(56px,8vw,104px)}
+.alt{background:var(--bg2)}
+.sec-head{text-align:center;max-width:720px;margin:0 auto clamp(32px,5vw,56px)}
+h2{font-size:clamp(1.7rem,3.8vw,2.6rem);line-height:1.25;letter-spacing:-.01em;font-weight:800}
+html[lang="ar"] h2{line-height:1.5}
+.sec-head p{color:var(--muted);margin-top:12px;font-size:1.08rem}
+.grid3{display:grid;gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;box-shadow:var(--shadow);transition:transform .3s,box-shadow .3s,border-color .3s}
+.card:hover{transform:translateY(-6px);box-shadow:var(--shadow-h);border-color:var(--primary)}
+.ico{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:var(--bg2);color:var(--primary);margin-bottom:18px;transition:transform .3s,background .3s,color .3s}
+.card:hover .ico{transform:scale(1.1) rotate(-6deg);background:var(--primary);color:var(--on-primary)}
+.ico svg{width:28px;height:28px}
+h3{font-size:1.2rem;line-height:1.4;font-weight:700;margin-bottom:8px}
+.card p{color:var(--muted)}
+
+/* Steps */
+.steps{counter-reset:s;display:grid;gap:20px}
+.step{position:relative;padding:28px;padding-top:44px;background:var(--surface);border:1px dashed var(--border);border-radius:20px;transition:transform .3s,border-color .3s}
+.step:hover{transform:translateY(-4px);border-color:var(--primary)}
+.num{position:absolute;top:-22px;inset-inline-start:24px;width:44px;height:44px;border-radius:50%;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:800;font-size:1.2rem;box-shadow:0 6px 14px rgba(11,107,77,.3)}
+.step p{color:var(--muted)}
+
+/* Testimonials */
+.quote{display:flex;flex-direction:column;gap:20px;height:100%}
+.quote blockquote{margin:0;font-size:1.05rem;position:relative}
+.stars{color:var(--accent);letter-spacing:2px;font-size:1.05rem}
+.who{display:flex;align-items:center;gap:12px;margin-top:auto}
+.av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;flex:none}
+.who b{display:block;line-height:1.3}
+.who span{color:var(--muted);font-size:.9rem}
+
+/* Pricing */
+.plans{display:grid;gap:20px;align-items:stretch}
+.plan{display:flex;flex-direction:column;position:relative}
+.plan.pop{border:2px solid var(--primary);box-shadow:var(--shadow-h)}
+.tag{position:absolute;top:-14px;inset-inline-start:50%;transform:translateX(-50%);background:var(--primary);color:var(--on-primary);padding:4px 16px;border-radius:999px;font-weight:700;font-size:.85rem;white-space:nowrap}
+[dir="rtl"] .tag{transform:translateX(50%)}
+.price{display:flex;align-items:baseline;gap:6px;margin:14px 0 6px;flex-wrap:wrap}
+.price strong{font-size:3rem;line-height:1;font-weight:800;letter-spacing:-.02em}
+.price span{color:var(--muted)}
+.pdesc{color:var(--muted);margin-bottom:20px}
+.plist{display:grid;gap:10px;margin-bottom:28px}
+.plist li{display:flex;gap:10px;align-items:flex-start}
+.plist li::before{content:"";flex:none;width:20px;height:20px;margin-top:4px;border-radius:50%;background:var(--primary);
+ -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='10' cy='10' r='9.2' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center/contain no-repeat;
+ mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3.2L15 6.8' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='10' cy='10' r='9.2' fill='none' stroke='%23000' stroke-width='1.6'/%3E%3C/svg%3E") center/contain no-repeat}
+.plan .btn{margin-top:auto}
+
+/* FAQ */
+.faq{max-width:800px;margin-inline:auto;display:grid;gap:12px}
+.qi{background:var(--surface);border:1px solid var(--border);border-radius:16px;transition:border-color .25s,box-shadow .25s}
+.qi:hover{border-color:var(--primary)}
+.qi.open{box-shadow:var(--shadow)}
+.qb{width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;background:none;border:0;text-align:start;font-weight:700;font-size:1.05rem;border-radius:16px}
+.qb svg{width:22px;height:22px;flex:none;color:var(--primary);transition:transform .3s}
+.qi.open .qb svg{transform:rotate(180deg)}
+.qa{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .35s ease,visibility 0s .35s}
+.qi.open .qa{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+.qa>div{overflow:hidden}
+.qa p{padding:0 22px 20px;color:var(--muted)}
+
+/* CTA band + footer */
+.band{background:var(--primary);color:var(--on-primary);border-radius:28px;padding:clamp(32px,6vw,64px);text-align:center;display:grid;gap:20px;justify-items:center}
+.band .btn{background:var(--on-primary);color:var(--primary)}
+.band .btn:hover{background:var(--on-primary);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+footer{border-top:1px solid var(--border);padding-block:40px;background:var(--bg2)}
+.foot{display:grid;gap:24px}
+.foot p{color:var(--muted);max-width:44ch;margin-top:10px}
+.foot ul{display:flex;flex-wrap:wrap;gap:8px 24px}
+.foot a{color:var(--text);text-decoration:none;font-weight:600}
+.foot a:hover{color:var(--primary);text-decoration:underline}
+.copy{margin-top:28px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:.88rem;display:flex;flex-wrap:wrap;gap:6px 24px;justify-content:space-between}
+
+/* Reveal */
+.js .reveal{opacity:0;transform:translateY(28px);transition:opacity .7s ease,transform .7s ease;transition-delay:var(--d,0s)}
+.js .reveal.in{opacity:1;transform:none}
+.js .reveal.card.in:hover{transform:translateY(-6px);transition-delay:0s}
+
+@media (min-width:720px){
+  .grid3,.steps{grid-template-columns:repeat(3,1fr)}
+  .hdr-cta{display:inline-flex}
+}
+@media (min-width:880px){
+  .plans{grid-template-columns:repeat(3,1fr);padding-top:14px}
+  .plan.pop{transform:translateY(-14px)}
+  .plan.pop:hover{transform:translateY(-20px)}
+  .foot{grid-template-columns:1.4fr 1fr;align-items:start}
+  .foot ul{justify-content:flex-end}
+}
+@media (min-width:980px){
+  nav.main{display:flex}
+  .hero-grid{grid-template-columns:1.05fr .95fr;gap:56px}
+}
+@media (max-width:719px){.grid3,.steps,.plans{max-width:520px;margin-inline:auto}}
+@media (min-width:1600px){html{font-size:106%}.wrap{max-width:1320px}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">انتقل إلى المحتوى</a>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#top" aria-label="Daftar">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="2" width="24" height="28" rx="6" fill="var(--primary)"/><rect x="9" y="2" width="3" height="28" fill="rgba(0,0,0,.18)"/><path d="M15 17l3.2 3.2L24 13" fill="none" stroke="var(--on-primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 9h9" stroke="var(--on-primary)" stroke-width="2.2" stroke-linecap="round" opacity=".7"/></svg>
+      <span data-i18n="brand">دفتر</span>
+    </a>
+    <nav class="main" data-i18n-aria="nav_label" aria-label="Main">
+      <a href="#features" data-i18n="nav_features">المزايا</a>
+      <a href="#how" data-i18n="nav_how">كيف يعمل</a>
+      <a href="#pricing" data-i18n="nav_pricing">الأسعار</a>
+      <a href="#faq" data-i18n="nav_faq">الأسئلة الشائعة</a>
+    </nav>
+    <div class="langs" role="group" data-i18n-aria="lang_label" aria-label="اللغة">
+      <button type="button" data-lang="ar" lang="ar" aria-label="العربية">ع</button>
+      <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="fr" lang="fr" aria-label="Français">FR</button>
+      <button type="button" data-lang="tr" lang="tr" aria-label="Türkçe">TR</button>
+    </div>
+    <button type="button" class="icon-btn" id="theme" aria-pressed="false" data-i18n-aria="theme_label" aria-label="الوضع الداكن">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+    <a class="btn sm hdr-cta" href="#pricing" data-i18n="cta_header">ابدأ مجانًا</a>
+  </div>
+</header>
+
+<main id="main">
+<!-- HERO -->
+<section class="hero" id="top">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="badge reveal"><i></i><span data-i18n="badge">جديد: أهداف الادخار المشتركة</span></p>
+      <h1 class="reveal" style="--d:.08s"><span data-i18n="h1a">ميزانية أسرتك في دفتر واحد،</span> <span class="hl" data-i18n="h1b">واضحة ومطمئنة</span></h1>
+      <p class="lead reveal" style="--d:.16s" data-i18n="hero_sub"></p>
+      <div class="hero-actions reveal" style="--d:.24s">
+        <a class="btn" href="#pricing"><span data-i18n="hero_cta">ابدأ مجانًا</span>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></a>
+        <a class="btn ghost" href="#how" data-i18n="hero_cta2">شاهد كيف يعمل</a>
+      </div>
+      <p class="note reveal" style="--d:.3s" data-i18n="hero_note"></p>
+    </div>
+
+    <div class="art reveal" style="--d:.2s" role="img" data-i18n-aria="art_label" aria-label="Illustration">
+      <svg viewBox="0 0 480 440" aria-hidden="true" focusable="false">
+        <circle cx="240" cy="220" r="205" fill="var(--blob)"/>
+        <circle cx="240" cy="220" r="205" fill="none" stroke="var(--border)" stroke-dasharray="3 9" stroke-linecap="round"/>
+        <g class="card-float">
+          <rect x="130" y="40" width="220" height="360" rx="30" fill="var(--card)" stroke="var(--border)" stroke-width="2"/>
+          <rect x="212" y="52" width="56" height="8" rx="4" fill="var(--line)"/>
+          <rect x="152" y="80" width="90" height="10" rx="5" fill="var(--line)"/>
+          <rect x="152" y="98" width="56" height="8" rx="4" fill="var(--line)" opacity=".6"/>
+          <g transform="translate(140 106) scale(1)">
+            <svg x="0" y="0" width="200" height="200" viewBox="0 0 200 200">
+              <g class="donut" fill="none" stroke-width="20">
+                <circle cx="100" cy="100" r="44" stroke="var(--line)" style="animation:none;stroke-dasharray:none"/>
+                <circle class="s1" cx="100" cy="100" r="44" stroke="var(--seg1)" stroke-dasharray="152 277"/>
+                <circle class="s2" cx="100" cy="100" r="44" stroke="var(--seg2)" stroke-dasharray="77 277" stroke-dashoffset="-155"/>
+                <circle class="s3" cx="100" cy="100" r="44" stroke="var(--seg3)" stroke-dasharray="44 277" stroke-dashoffset="-235"/>
+              </g>
+              <text x="100" y="108" text-anchor="middle" font-size="24" font-weight="800" fill="var(--text)" font-family="system-ui,sans-serif">62%</text>
+            </svg>
+          </g>
+          <g>
+            <rect class="bar-r" x="156" y="355" width="22" height="26" rx="5" fill="var(--seg3)" style="animation-delay:.3s"/>
+            <rect class="bar-r" x="186" y="335" width="22" height="46" rx="5" fill="var(--seg2)" style="animation-delay:.45s"/>
+            <rect class="bar-r" x="216" y="318" width="22" height="63" rx="5" fill="var(--seg1)" style="animation-delay:.6s"/>
+            <rect class="bar-r" x="246" y="342" width="22" height="39" rx="5" fill="var(--seg3)" style="animation-delay:.75s"/>
+            <rect class="bar-r" x="276" y="326" width="22" height="55" rx="5" fill="var(--seg2)" style="animation-delay:.9s"/>
+            <rect class="bar-r" x="306" y="304" width="22" height="77" rx="5" fill="var(--seg1)" style="animation-delay:1.05s"/>
+          </g>
+          <g class="row-pulse">
+            <circle cx="164" cy="297" r="9" fill="var(--seg2)"/><rect x="182" y="288" width="80" height="8" rx="4" fill="var(--line)"/><rect x="182" y="301" width="48" height="6" rx="3" fill="var(--line)" opacity=".6"/>
+            <rect x="290" y="291" width="38" height="10" rx="5" fill="var(--seg1)"/>
+          </g>
+        </g>
+        <g class="coin"><circle cx="82" cy="120" r="30" fill="var(--seg2)"/><circle cx="82" cy="120" r="21" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3"/><path d="M82 108v24M75 114h10a5 5 0 010 10H75" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="3" stroke-linecap="round"/></g>
+        <g class="coin c2"><circle cx="404" cy="190" r="24" fill="var(--seg1)"/><circle cx="404" cy="190" r="16" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3"/><path d="M398 190l5 5 8-10" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+        <g class="coin c3"><circle cx="96" cy="330" r="18" fill="var(--seg3)"/><circle cx="96" cy="330" r="11" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2.5"/></g>
+        <g class="coin c2"><circle cx="396" cy="338" r="14" fill="var(--seg2)" opacity=".85"/></g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features" class="alt" aria-labelledby="h-feat">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2 id="h-feat" data-i18n="feat_title"></h2><p data-i18n="feat_sub"></p></div>
+    <div class="grid3">
+      <article class="card reveal">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h9l5 5v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M8 13h8M8 17h5"/></svg></div>
+        <h3 data-i18n="f1_t"></h3><p data-i18n="f1_d"></p>
+      </article>
+      <article class="card reveal" style="--d:.1s">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M15.5 14.2c3.2-.4 6 1.4 6 4.8"/></svg></div>
+        <h3 data-i18n="f2_t"></h3><p data-i18n="f2_d"></p>
+      </article>
+      <article class="card reveal" style="--d:.2s">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 00-6 6c0 4-2 5-2 6h16c0-1-2-2-2-6a6 6 0 00-6-6z"/><path d="M10 19a2 2 0 004 0"/></svg></div>
+        <h3 data-i18n="f3_t"></h3><p data-i18n="f3_d"></p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section id="how" aria-labelledby="h-how">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2 id="h-how" data-i18n="how_title"></h2><p data-i18n="how_sub"></p></div>
+    <ol class="steps" style="list-style:none;padding:0;margin:0;padding-top:12px">
+      <li class="step reveal"><span class="num" aria-hidden="true">1</span><h3 data-i18n="s1_t"></h3><p data-i18n="s1_d"></p></li>
+      <li class="step reveal" style="--d:.1s"><span class="num" aria-hidden="true">2</span><h3 data-i18n="s2_t"></h3><p data-i18n="s2_d"></p></li>
+      <li class="step reveal" style="--d:.2s"><span class="num" aria-hidden="true">3</span><h3 data-i18n="s3_t"></h3><p data-i18n="s3_d"></p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="alt" id="stories" aria-labelledby="h-test">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2 id="h-test" data-i18n="test_title"></h2></div>
+    <div class="grid3">
+      <figure class="card quote reveal" style="margin:0">
+        <div class="stars" aria-hidden="true">★★★★★</div>
+        <blockquote data-i18n="t1_q"></blockquote>
+        <figcaption class="who"><span class="av" style="background:#0b6b4d" aria-hidden="true" data-i18n="t1_i"></span><span><b data-i18n="t1_n"></b><span data-i18n="t1_r"></span></span></figcaption>
+      </figure>
+      <figure class="card quote reveal" style="margin:0;--d:.1s">
+        <div class="stars" aria-hidden="true">★★★★★</div>
+        <blockquote data-i18n="t2_q"></blockquote>
+        <figcaption class="who"><span class="av" style="background:#9a5208" aria-hidden="true" data-i18n="t2_i"></span><span><b data-i18n="t2_n"></b><span data-i18n="t2_r"></span></span></figcaption>
+      </figure>
+      <figure class="card quote reveal" style="margin:0;--d:.2s">
+        <div class="stars" aria-hidden="true">★★★★★</div>
+        <blockquote data-i18n="t3_q"></blockquote>
+        <figcaption class="who"><span class="av" style="background:#475a9a" aria-hidden="true" data-i18n="t3_i"></span><span><b data-i18n="t3_n"></b><span data-i18n="t3_r"></span></span></figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing" aria-labelledby="h-price">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2 id="h-price" data-i18n="price_title"></h2><p data-i18n="price_sub"></p></div>
+    <div class="plans">
+      <article class="card plan reveal">
+        <h3 data-i18n="p1_n"></h3>
+        <div class="price"><strong>$0</strong><span data-i18n="per_free"></span></div>
+        <p class="pdesc" data-i18n="p1_d"></p>
+        <ul class="plist"><li data-i18n="p1_f1"></li><li data-i18n="p1_f2"></li><li data-i18n="p1_f3"></li><li data-i18n="p1_f4"></li></ul>
+        <a class="btn ghost" href="#top" data-i18n="p1_c"></a>
+      </article>
+      <article class="card plan pop reveal" style="--d:.1s">
+        <span class="tag" data-i18n="popular"></span>
+        <h3 data-i18n="p2_n"></h3>
+        <div class="price"><strong>$6</strong><span data-i18n="per"></span></div>
+        <p class="pdesc" data-i18n="p2_d"></p>
+        <ul class="plist"><li data-i18n="p2_f1"></li><li data-i18n="p2_f2"></li><li data-i18n="p2_f3"></li><li data-i18n="p2_f4"></li></ul>
+        <a class="btn" href="#top" data-i18n="p2_c"></a>
+      </article>
+      <article class="card plan reveal" style="--d:.2s">
+        <h3 data-i18n="p3_n"></h3>
+        <div class="price"><strong>$12</strong><span data-i18n="per"></span></div>
+        <p class="pdesc" data-i18n="p3_d"></p>
+        <ul class="plist"><li data-i18n="p3_f1"></li><li data-i18n="p3_f2"></li><li data-i18n="p3_f3"></li><li data-i18n="p3_f4"></li></ul>
+        <a class="btn ghost" href="#top" data-i18n="p3_c"></a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq" class="alt" aria-labelledby="h-faq">
+  <div class="wrap">
+    <div class="sec-head reveal"><h2 id="h-faq" data-i18n="faq_title"></h2></div>
+    <div class="faq reveal">
+      <div class="qi"><h3 style="margin:0"><button class="qb" type="button" id="q1" aria-expanded="false" aria-controls="a1"><span data-i18n="q1"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="qa" id="a1" role="region" aria-labelledby="q1"><div><p data-i18n="a1"></p></div></div></div>
+      <div class="qi"><h3 style="margin:0"><button class="qb" type="button" id="q2" aria-expanded="false" aria-controls="a2"><span data-i18n="q2"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="qa" id="a2" role="region" aria-labelledby="q2"><div><p data-i18n="a2"></p></div></div></div>
+      <div class="qi"><h3 style="margin:0"><button class="qb" type="button" id="q3" aria-expanded="false" aria-controls="a3"><span data-i18n="q3"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="qa" id="a3" role="region" aria-labelledby="q3"><div><p data-i18n="a3"></p></div></div></div>
+      <div class="qi"><h3 style="margin:0"><button class="qb" type="button" id="q4" aria-expanded="false" aria-controls="a4"><span data-i18n="q4"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="qa" id="a4" role="region" aria-labelledby="q4"><div><p data-i18n="a4"></p></div></div></div>
+      <div class="qi"><h3 style="margin:0"><button class="qb" type="button" id="q5" aria-expanded="false" aria-controls="a5"><span data-i18n="q5"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></h3><div class="qa" id="a5" role="region" aria-labelledby="q5"><div><p data-i18n="a5"></p></div></div></div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-band" style="padding-block:clamp(40px,6vw,80px)">
+  <div class="wrap"><div class="band reveal">
+    <h2 id="h-band" data-i18n="band_t"></h2>
+    <p data-i18n="band_d" style="max-width:52ch;opacity:.92"></p>
+    <a class="btn" href="#top" data-i18n="hero_cta"></a>
+  </div></div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div>
+        <a class="brand" href="#top" style="margin:0" aria-label="Daftar">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="2" width="24" height="28" rx="6" fill="var(--primary)"/><rect x="9" y="2" width="3" height="28" fill="rgba(0,0,0,.18)"/><path d="M15 17l3.2 3.2L24 13" fill="none" stroke="var(--on-primary)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-i18n="brand">دفتر</span>
+        </a>
+        <p data-i18n="foot_tag"></p>
+      </div>
+      <nav data-i18n-aria="foot_nav" aria-label="Footer"><ul>
+        <li><a href="#top" data-i18n="foot_privacy"></a></li>
+        <li><a href="#top" data-i18n="foot_terms"></a></li>
+        <li><a href="#top" data-i18n="foot_contact"></a></li>
+      </ul></nav>
+    </div>
+    <div class="copy"><span data-i18n="copy"></span><span data-i18n="fiction"></span></div>
+  </div>
+</footer>
+
+<script>
+(function(){
+'use strict';
+var T={
+ar:{
+ doc_title:"دفتر — ميزانية الأسرة بلا تعقيد",
+ doc_desc:"دفتر: تطبيق لإدارة ميزانية الأسرة، يتتبّع المصروفات ويساعدكم على الادخار بوضوح وهدوء.",
+ skip:"انتقل إلى المحتوى",brand:"دفتر",nav_label:"التنقل الرئيسي",lang_label:"اللغة",theme_label:"الوضع الداكن",
+ nav_features:"المزايا",nav_how:"كيف يعمل",nav_pricing:"الأسعار",nav_faq:"الأسئلة الشائعة",cta_header:"ابدأ مجانًا",
+ badge:"جديد: أهداف الادخار المشتركة",h1a:"ميزانية أسرتك في دفتر واحد،",h1b:"واضحة ومطمئنة",
+ hero_sub:"يجمع «دفتر» دخل البيت ومصروفاته في مكان واحد، ويعينكم على التخطيط للشهر القادم دون جداول معقدة أو حسابات مرهقة.",
+ hero_cta:"ابدأ مجانًا",hero_cta2:"شاهد كيف يعمل",hero_note:"بدون بطاقة مصرفية · يعمل على الهاتف والحاسوب",
+ art_label:"رسم توضيحي لتطبيق دفتر يعرض مخططًا دائريًا لتوزيع المصروفات وأعمدة بيانية وعملات متحركة",
+ feat_title:"كل ما تحتاجه أسرتك لتدبير الشهر",feat_sub:"أدوات بسيطة صُمّمت للبيوت العربية، لا للمحاسبين.",
+ f1_t:"تصنيف تلقائي للمصروفات",f1_d:"تُصنَّف كل عملية شراء في فئتها المناسبة، فترى حصة الغذاء والفواتير والمواصلات دون إدخال يدوي.",
+ f2_t:"ميزانية مشتركة للأسرة",f2_d:"أضيفوا أفراد الأسرة، وليكن لكلٍّ منهم سقف إنفاق خاص، مع رؤية موحّدة لما تبقّى من الشهر.",
+ f3_t:"أهداف ادخار وتنبيهات مبكرة",f3_d:"حدّدوا هدفًا كرحلة أو رسوم دراسية، وسينبّهكم «دفتر» قبل تجاوز السقف لا بعده.",
+ how_title:"ثلاث خطوات وتبدأ",how_sub:"من التسجيل إلى أول تقرير في أقل من خمس دقائق.",
+ s1_t:"أنشئ حسابك",s1_d:"سجّل في دقيقة واحدة، وحدّد عملتك ودخل أسرتك الشهري.",
+ s2_t:"سجّل مصروفاتك",s2_d:"أدخل العمليات بلمسة واحدة، أو استورد كشف حسابك من المصرف.",
+ s3_t:"راجع وخطّط",s3_d:"تابع تقريرًا واضحًا كل أسبوع، وعدّل ميزانية الشهر القادم بثقة.",
+ test_title:"أسر وثقت بدفتر",
+ t1_q:"«أخيرًا عرفنا لماذا ينتهي الراتب قبل نهاية الشهر. وفّرنا أكثر من 15% خلال ثلاثة أشهر.»",t1_i:"ل",t1_n:"ليلى حداد",t1_r:"أمٌّ لثلاثة أبناء، عمّان",
+ t2_q:"«بساطة التطبيق جعلت زوجتي تستخدمه معي منذ اليوم الأول. لم نعد نتجادل حول الفواتير.»",t2_i:"س",t2_n:"سامر العلي",t2_r:"مهندس، الرياض",
+ t3_q:"«أستخدم الأهداف لادخار رسوم الجامعة، وأرى تقدّمي كل أسبوع فأواصل بحماس.»",t3_i:"ن",t3_n:"نورا القاسم",t3_r:"معلّمة، القاهرة",
+ price_title:"خطط بسيطة وأسعار شفافة",price_sub:"ابدأ مجانًا وطوّر خطتك حين تكبر احتياجاتك. يمكنك الإلغاء في أي وقت.",
+ per:"/ شهريًا",per_free:"للأبد",popular:"الأكثر اختيارًا",
+ p1_n:"مجاني",p1_d:"للبدء وتجربة الأساسيات.",p1_f1:"حساب مصرفي واحد",p1_f2:"تصنيف يدوي للمصروفات",p1_f3:"تقرير شهري",p1_f4:"مستخدم واحد",p1_c:"ابدأ مجانًا",
+ p2_n:"العائلي",p2_d:"الأنسب للأسرة التي تدير ميزانيتها معًا.",p2_f1:"حتى 5 أفراد",p2_f2:"تصنيف تلقائي للمصروفات",p2_f3:"أهداف ادخار غير محدودة",p2_f4:"استيراد كشوف الحساب",p2_c:"جرّب العائلي",
+ p3_n:"المتقدّم",p3_d:"لمن يريد تحكمًا ومرونة أكبر.",p3_f1:"جميع مزايا العائلي",p3_f2:"أفراد غير محدودين",p3_f3:"حسابات بعملات متعددة",p3_f4:"تصدير التقارير ودعم ذو أولوية",p3_c:"اختر المتقدّم",
+ faq_title:"أسئلة شائعة",
+ q1:"هل بياناتي المالية في أمان؟",a1:"نعم. تُشفَّر بياناتك أثناء النقل والتخزين، ولا نبيعها لأي جهة. ويمكنك حذف حسابك وبياناتك متى شئت.",
+ q2:"هل يلزم ربط حسابي المصرفي؟",a2:"لا. يمكنك إدخال العمليات يدويًا، أو استيراد ملف كشف الحساب إن رغبت، وتبقى كلمات مرور المصرف بعيدة عنا.",
+ q3:"هل أستطيع إلغاء الاشتراك في أي وقت؟",a3:"بالتأكيد. يمكنك الإلغاء من الإعدادات بنقرة واحدة، وتظل خطتك فعّالة حتى نهاية الفترة المدفوعة.",
+ q4:"هل يدعم دفتر عملات متعددة؟",a4:"نعم، في الخطة المتقدّمة يمكنك تتبّع حسابات بعملات مختلفة مع تحويل تلقائي بأسعار الصرف اليومية.",
+ q5:"هل يعمل التطبيق دون اتصال بالإنترنت؟",a5:"نعم، تُحفظ العمليات على جهازك وتتزامن تلقائيًا فور عودة الاتصال.",
+ band_t:"ابدأ دفترك الجديد اليوم",band_d:"انضمّ إلى آلاف الأسر التي حوّلت فوضى الحسابات إلى خطة واضحة.",
+ foot_nav:"روابط التذييل",foot_tag:"دفتر — حسابات البيت بلا تعقيد.",foot_privacy:"الخصوصية",foot_terms:"الشروط",foot_contact:"تواصل معنا",
+ copy:"© 2026 دفتر. جميع الحقوق محفوظة.",fiction:"منتج خيالي لأغراض العرض فقط."
+},
+en:{
+ doc_title:"Daftar — Household budgeting, made calm",
+ doc_desc:"Daftar is a household budgeting app that tracks spending and helps your family save, clearly and calmly.",
+ skip:"Skip to content",brand:"Daftar",nav_label:"Main navigation",lang_label:"Language",theme_label:"Dark mode",
+ nav_features:"Features",nav_how:"How it works",nav_pricing:"Pricing",nav_faq:"FAQ",cta_header:"Start free",
+ badge:"New: shared savings goals",h1a:"Your family budget,",h1b:"finally clear",
+ hero_sub:"Daftar brings your household's income and spending into one calm place, so you can plan next month without spreadsheets or stress.",
+ hero_cta:"Start free",hero_cta2:"See how it works",hero_note:"No credit card needed · Works on phone and desktop",
+ art_label:"Illustration of the Daftar app showing a donut chart of spending, bar charts and floating coins",
+ feat_title:"Everything your family needs to get through the month",feat_sub:"Simple tools made for real households, not accountants.",
+ f1_t:"Automatic categories",f1_d:"Every purchase lands in the right category, so you see your share of groceries, bills and transport without typing it in.",
+ f2_t:"One shared household budget",f2_d:"Add your family, give each person their own spending limit, and see what is left for the month in one view.",
+ f3_t:"Savings goals and early alerts",f3_d:"Set a goal like a trip or school fees, and Daftar warns you before you overspend, not after.",
+ how_title:"Up and running in three steps",how_sub:"From sign-up to your first report in under five minutes.",
+ s1_t:"Create your account",s1_d:"Sign up in a minute, then choose your currency and monthly household income.",
+ s2_t:"Log your spending",s2_d:"Add expenses with one tap, or import a statement from your bank.",
+ s3_t:"Review and plan",s3_d:"Get a clear weekly report and adjust next month's budget with confidence.",
+ test_title:"Families who trust Daftar",
+ t1_q:"“We finally understood why the paycheck vanished before month-end. We saved over 15% in three months.”",t1_i:"L",t1_n:"Layla Haddad",t1_r:"Mother of three, Amman",
+ t2_q:"“It's so simple that my wife started using it with me on day one. We no longer argue about bills.”",t2_i:"S",t2_n:"Samer Al-Ali",t2_r:"Engineer, Riyadh",
+ t3_q:"“I use goals to save for university fees. Seeing progress every week keeps me going.”",t3_i:"N",t3_n:"Noura Al-Qasim",t3_r:"Teacher, Cairo",
+ price_title:"Simple plans, transparent prices",price_sub:"Start free and upgrade when your needs grow. Cancel anytime.",
+ per:"/ month",per_free:"forever",popular:"Most popular",
+ p1_n:"Free",p1_d:"To get started and try the basics.",p1_f1:"1 bank account",p1_f2:"Manual categorisation",p1_f3:"Monthly report",p1_f4:"1 user",p1_c:"Start free",
+ p2_n:"Family",p2_d:"Best for households managing money together.",p2_f1:"Up to 5 members",p2_f2:"Automatic categorisation",p2_f3:"Unlimited savings goals",p2_f4:"Statement import",p2_c:"Try Family",
+ p3_n:"Plus",p3_d:"For more control and flexibility.",p3_f1:"Everything in Family",p3_f2:"Unlimited members",p3_f3:"Multi-currency accounts",p3_f4:"Report export and priority support",p3_c:"Choose Plus",
+ faq_title:"Frequently asked questions",
+ q1:"Is my financial data safe?",a1:"Yes. Your data is encrypted in transit and at rest, and we never sell it. You can delete your account and data whenever you like.",
+ q2:"Do I have to link my bank account?",a2:"No. You can add transactions by hand or import a statement file if you prefer. Your bank passwords never reach us.",
+ q3:"Can I cancel at any time?",a3:"Absolutely. Cancel from Settings in one click, and your plan stays active until the end of the paid period.",
+ q4:"Does Daftar support multiple currencies?",a4:"Yes. On the Plus plan you can track accounts in different currencies, converted automatically at daily exchange rates.",
+ q5:"Does it work offline?",a5:"Yes. Entries are saved on your device and sync automatically once you are back online.",
+ band_t:"Start your new daftar today",band_d:"Join thousands of families who turned messy accounts into a clear plan.",
+ foot_nav:"Footer links",foot_tag:"Daftar — household accounts without the hassle.",foot_privacy:"Privacy",foot_terms:"Terms",foot_contact:"Contact us",
+ copy:"© 2026 Daftar. All rights reserved.",fiction:"A fictional product for demonstration only."
+},
+fr:{
+ doc_title:"Daftar — Le budget du foyer, en toute sérénité",
+ doc_desc:"Daftar est une application de budget familial qui suit vos dépenses et vous aide à épargner, simplement et sereinement.",
+ skip:"Aller au contenu",brand:"Daftar",nav_label:"Navigation principale",lang_label:"Langue",theme_label:"Mode sombre",
+ nav_features:"Fonctionnalités",nav_how:"Comment ça marche",nav_pricing:"Tarifs",nav_faq:"FAQ",cta_header:"Essayer gratuitement",
+ badge:"Nouveau : objectifs d'épargne partagés",h1a:"Le budget de la famille,",h1b:"enfin limpide",
+ hero_sub:"Daftar réunit les revenus et les dépenses du foyer en un seul endroit serein, pour préparer le mois prochain sans tableur ni prise de tête.",
+ hero_cta:"Commencer gratuitement",hero_cta2:"Voir comment ça marche",hero_note:"Sans carte bancaire · Sur mobile et ordinateur",
+ art_label:"Illustration de l'application Daftar avec un graphique en anneau des dépenses, des histogrammes et des pièces flottantes",
+ feat_title:"Tout ce qu'il faut à votre famille pour boucler le mois",feat_sub:"Des outils simples, pensés pour les vrais foyers, pas pour les comptables.",
+ f1_t:"Catégories automatiques",f1_d:"Chaque achat est rangé dans la bonne catégorie : courses, factures, transports… sans saisie manuelle.",
+ f2_t:"Un budget partagé par toute la famille",f2_d:"Ajoutez vos proches, fixez à chacun son plafond de dépenses et voyez en un coup d'œil ce qu'il reste du mois.",
+ f3_t:"Objectifs d'épargne et alertes anticipées",f3_d:"Fixez un objectif, comme un voyage ou la scolarité, et Daftar vous prévient avant le dépassement, pas après.",
+ how_title:"Prêt en trois étapes",how_sub:"De l'inscription au premier rapport en moins de cinq minutes.",
+ s1_t:"Créez votre compte",s1_d:"Inscrivez-vous en une minute, puis choisissez votre devise et le revenu mensuel du foyer.",
+ s2_t:"Notez vos dépenses",s2_d:"Ajoutez une dépense d'une simple pression, ou importez un relevé de votre banque.",
+ s3_t:"Analysez et planifiez",s3_d:"Recevez un rapport hebdomadaire clair et ajustez le budget du mois suivant en confiance.",
+ test_title:"Des familles qui font confiance à Daftar",
+ t1_q:"« Nous avons enfin compris pourquoi le salaire fondait avant la fin du mois. Nous avons économisé plus de 15 % en trois mois. »",t1_i:"L",t1_n:"Layla Haddad",t1_r:"Mère de trois enfants, Amman",
+ t2_q:"« C'est si simple que ma femme l'utilise avec moi depuis le premier jour. Fini les disputes sur les factures. »",t2_i:"S",t2_n:"Samer Al-Ali",t2_r:"Ingénieur, Riyad",
+ t3_q:"« J'utilise les objectifs pour payer les frais d'université. Voir ma progression chaque semaine me motive. »",t3_i:"N",t3_n:"Noura Al-Qasim",t3_r:"Enseignante, Le Caire",
+ price_title:"Des formules simples, des prix clairs",price_sub:"Commencez gratuitement, évoluez quand vos besoins grandissent. Résiliation à tout moment.",
+ per:"/ mois",per_free:"pour toujours",popular:"Le plus choisi",
+ p1_n:"Gratuit",p1_d:"Pour démarrer et découvrir l'essentiel.",p1_f1:"1 compte bancaire",p1_f2:"Catégorisation manuelle",p1_f3:"Rapport mensuel",p1_f4:"1 utilisateur",p1_c:"Commencer gratuitement",
+ p2_n:"Famille",p2_d:"Idéal pour gérer l'argent à plusieurs.",p2_f1:"Jusqu'à 5 membres",p2_f2:"Catégorisation automatique",p2_f3:"Objectifs d'épargne illimités",p2_f4:"Import de relevés",p2_c:"Essayer Famille",
+ p3_n:"Plus",p3_d:"Pour plus de contrôle et de souplesse.",p3_f1:"Tout ce qui est dans Famille",p3_f2:"Membres illimités",p3_f3:"Comptes multidevises",p3_f4:"Export des rapports et support prioritaire",p3_c:"Choisir Plus",
+ faq_title:"Questions fréquentes",
+ q1:"Mes données financières sont-elles en sécurité ?",a1:"Oui. Vos données sont chiffrées pendant le transfert et au repos, et nous ne les vendons jamais. Vous pouvez supprimer votre compte et vos données à tout moment.",
+ q2:"Dois-je lier mon compte bancaire ?",a2:"Non. Vous pouvez saisir vos opérations à la main ou importer un relevé si vous préférez. Vos identifiants bancaires ne nous parviennent jamais.",
+ q3:"Puis-je résilier à tout moment ?",a3:"Bien sûr. Résiliez en un clic depuis les Paramètres ; votre formule reste active jusqu'à la fin de la période payée.",
+ q4:"Daftar gère-t-il plusieurs devises ?",a4:"Oui. Avec la formule Plus, suivez des comptes dans différentes devises, convertis automatiquement aux taux de change du jour.",
+ q5:"L'application fonctionne-t-elle hors connexion ?",a5:"Oui. Vos saisies sont enregistrées sur l'appareil et se synchronisent dès le retour de la connexion.",
+ band_t:"Ouvrez votre nouveau daftar dès aujourd'hui",band_d:"Rejoignez des milliers de familles qui ont transformé des comptes brouillons en plan clair.",
+ foot_nav:"Liens de pied de page",foot_tag:"Daftar — les comptes du foyer, sans prise de tête.",foot_privacy:"Confidentialité",foot_terms:"Conditions",foot_contact:"Nous contacter",
+ copy:"© 2026 Daftar. Tous droits réservés.",fiction:"Produit fictif à des fins de démonstration."
+},
+tr:{
+ doc_title:"Daftar — Ev bütçesi, sakin ve net",
+ doc_desc:"Daftar, harcamaları takip eden ve ailenizin tasarruf etmesine yardımcı olan bir ev bütçesi uygulamasıdır.",
+ skip:"İçeriğe geç",brand:"Daftar",nav_label:"Ana gezinme",lang_label:"Dil",theme_label:"Koyu mod",
+ nav_features:"Özellikler",nav_how:"Nasıl çalışır",nav_pricing:"Fiyatlar",nav_faq:"SSS",cta_header:"Ücretsiz başla",
+ badge:"Yeni: ortak tasarruf hedefleri",h1a:"Aile bütçeniz,",h1b:"artık net",
+ hero_sub:"Daftar, evinizin gelir ve giderlerini tek bir sakin yerde toplar; gelecek ayı tablolarla uğraşmadan, stressiz planlam\u0061nızı sağlar.",
+ hero_cta:"Ücretsiz başla",hero_cta2:"Nasıl çalıştığını gör",hero_note:"Kredi kartı gerekmez · Telefonda ve bilgisayarda çalışır",
+ art_label:"Daftar uygulamasında harcama halka grafiği, sütun grafikleri ve havada süzülen madeni paralar gösteren çizim",
+ feat_title:"Ailenizin ayı sorunsuz çıkarması için gereken her şey",feat_sub:"Muhasebeciler için değil, gerçek haneler için tasarlanmış basit araçlar.",
+ f1_t:"Otomatik kategoriler",f1_d:"Her alışveriş doğru kategoriye girer; market, fatura ve ulaşım payınızı elle girmeden görürsünüz.",
+ f2_t:"Tüm aile için ortak bütçe",f2_d:"Aile üyelerini ekleyin, herkese ayrı bir harcama limiti verin ve ayın kalanını tek ekranda görün.",
+ f3_t:"Tasarruf hedefleri ve erken uyarılar",f3_d:"Tatil ya da okul masrafı gibi bir hedef belirleyin; Daftar sınırı aşmadan önce sizi uyarır, sonra değil.",
+ how_title:"Üç adımda hazırsınız",how_sub:"Kayıttan ilk rapora beş dakikadan kısa sürede.",
+ s1_t:"Hesabınızı oluşturun",s1_d:"Bir dakikada kaydolun, para biriminizi ve aylık hane gelirinizi seçin.",
+ s2_t:"Harcamalarınızı girin",s2_d:"Harcamaları tek dokunuşla ekleyin ya da bankanızdan hesap özetini içe aktarın.",
+ s3_t:"İnceleyin ve planlayın",s3_d:"Her hafta net bir rapor alın, gelecek ayın bütçesini güvenle ayarlayın.",
+ test_title:"Daftar'a güvenen aileler",
+ t1_q:"“Maaşın neden ay bitmeden bittiğini sonunda anladık. Üç ayda %15'ten fazla tasarruf ettik.”",t1_i:"L",t1_n:"Layla Haddad",t1_r:"Üç çocuk annesi, Amman",
+ t2_q:"“O kadar basit ki eşim ilk günden benimle birlikte kullanmaya başladı. Artık faturalar yüzünden tartışmıyoruz.”",t2_i:"S",t2_n:"Samer Al-Ali",t2_r:"Mühendis, Riyad",
+ t3_q:"“Üniversite harcı için hedefleri kullanıyorum. İlerlememi her hafta görmek beni motive ediyor.”",t3_i:"N",t3_n:"Noura Al-Qasim",t3_r:"Öğretmen, Kahire",
+ price_title:"Basit planlar, şeffaf fiyatlar",price_sub:"Ücretsiz başlayın, ihtiyaçlarınız büyüdükçe yükseltin. İstediğiniz zam\u0061n iptal edin.",
+ per:"/ ay",per_free:"süresiz",popular:"En çok tercih edilen",
+ p1_n:"Ücretsiz",p1_d:"Başlamak ve temel özellikleri denemek için.",p1_f1:"1 banka hesabı",p1_f2:"Elle kategorilendirme",p1_f3:"Aylık rapor",p1_f4:"1 kullanıcı",p1_c:"Ücretsiz başla",
+ p2_n:"Aile",p2_d:"Parayı birlikte yöneten haneler için ideal.",p2_f1:"5 üyeye kadar",p2_f2:"Otomatik kategorilendirme",p2_f3:"Sınırsız tasarruf hedefi",p2_f4:"Hesap özeti içe aktarma",p2_c:"Aile'yi dene",
+ p3_n:"Plus",p3_d:"Daha fazla kontrol ve esneklik için.",p3_f1:"Aile'deki her şey",p3_f2:"Sınırsız üye",p3_f3:"Çoklu para birimi hesapları",p3_f4:"Rapor dışa aktarma ve öncelikli destek",p3_c:"Plus'ı seç",
+ faq_title:"Sık sorulan sorular",
+ q1:"Finansal verilerim güvende mi?",a1:"Evet. Verileriniz aktarım sırasında ve depolamada şifrelenir, hiçbir zam\u0061n satılmaz. Hesabınızı ve verilerinizi dilediğiniz zam\u0061n silebilirsiniz.",
+ q2:"Banka hesabımı bağlamam gerekiyor mu?",a2:"Hayır. İşlemleri elle girebilir ya da isterseniz hesap özeti dosyasını içe aktarabilirsiniz. Banka şifreleriniz bize ulaşmaz.",
+ q3:"İstediğim zam\u0061n iptal edebilir miyim?",a3:"Elbette. Ayarlar'dan tek tıkla iptal edin; planınız ödenen dönemin sonuna kadar etkin kalır.",
+ q4:"Daftar birden fazla para birimini destekliyor mu?",a4:"Evet. Plus planında farklı para birimlerindeki hesapları takip edebilir, günlük kurlarla otomatik dönüşüm alabilirsiniz.",
+ q5:"İnternet olmadan çalışır mı?",a5:"Evet. Kayıtlar cihazınıza kaydedilir ve bağlantı geri geldiğinde otomatik olarak eşitlenir.",
+ band_t:"Yeni daftarınızı bugün açın",band_d:"Karmaşık hesapları net bir plana dönüştüren binlerce ailenin arasına katılın.",
+ foot_nav:"Alt bilgi bağlantıları",foot_tag:"Daftar — ev hesapları, dert etmeden.",foot_privacy:"Gizlilik",foot_terms:"Koşullar",foot_contact:"Bize ulaşın",
+ copy:"© 2026 Daftar. Tüm hakları saklıdır.",fiction:"Yalnızca tanıtım amaçlı kurgusal bir üründür."
+}};
+
+var root=document.documentElement;
+function store(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+
+function setLang(l,persist){
+  var d=T[l]||T.ar; if(!T[l]) l='ar';
+  root.lang=l; root.dir=(l==='ar')?'rtl':'ltr';
+  document.querySelectorAll('[data-i18n]').forEach(function(el){var v=d[el.getAttribute('data-i18n')]; if(v!=null) el.textContent=v;});
+  document.querySelectorAll('[data-i18n-aria]').forEach(function(el){var v=d[el.getAttribute('data-i18n-aria')]; if(v!=null) el.setAttribute('aria-label',v);});
+  document.querySelectorAll('.langs button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.lang===l));});
+  document.title=d.doc_title;
+  var m=document.querySelector('meta[name="description"]'); if(m) m.setAttribute('content',d.doc_desc);
+  if(persist) store('daftar-lang',l);
+}
+function setTheme(t,persist){
+  root.setAttribute('data-theme',t);
+  document.getElementById('theme').setAttribute('aria-pressed',String(t==='dark'));
+  if(persist) store('daftar-theme',t);
+}
+
+document.querySelectorAll('.langs button').forEach(function(b){
+  b.addEventListener('click',function(){setLang(b.dataset.lang,true)});
+});
+document.getElementById('theme').addEventListener('click',function(){
+  setTheme(root.getAttribute('data-theme')==='dark'?'light':'dark',true);
+});
+
+/* FAQ accordion */
+document.querySelectorAll('.qb').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    var item=btn.closest('.qi'), open=btn.getAttribute('aria-expanded')==='true';
+    btn.setAttribute('aria-expanded',String(!open));
+    item.classList.toggle('open',!open);
+  });
+});
+
+/* Reveal on scroll */
+var els=document.querySelectorAll('.reveal');
+if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}});
+  },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
+  els.forEach(function(el){io.observe(el)});
+}else{els.forEach(function(el){el.classList.add('in')});}
+
+setLang(root.lang,false);
+setTheme(root.getAttribute('data-theme')||'light',false);
+})();
+</script>
+</body>
+</html>

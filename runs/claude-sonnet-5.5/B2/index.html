@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Lighthouse Rush | سباق المنارة</title>
+<style>
+  :root { --gold:#ffc83d; --ink:#eaf3ff; --glass:rgba(8,20,40,.62); --line:rgba(255,255,255,.16); }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:#06101f; overflow:hidden; color:var(--ink);
+    font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Geeza Pro",system-ui,-apple-system,sans-serif;
+    user-select:none; -webkit-user-select:none; touch-action:none; }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  [lang="ar"] { font-family:Tahoma,"Segoe UI","Noto Sans Arabic","Geeza Pro",system-ui,sans-serif; }
+
+  #hud { position:fixed; left:0; right:0; top:0; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0; pointer-events:none; opacity:0; transition:opacity .4s; }
+  body[data-state="playing"] #hud, body[data-state="over"] #hud { opacity:1; }
+  .stat { min-width:112px; padding:6px 12px 7px; background:var(--glass); border:1px solid var(--line); border-radius:12px;
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+  .lbl { display:flex; justify-content:space-between; gap:.8em; font-size:11px; letter-spacing:.04em; opacity:.8; }
+  .val { font-size:26px; font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums; text-align:center; }
+  #score { color:var(--gold); }
+  #time.warn { color:#ff6b5e; }
+  #bar { position:fixed; left:0; top:0; height:4px; width:100%; background:linear-gradient(90deg,#ffc83d,#ff7a3d); transform-origin:left; transform:scaleX(0); }
+
+  .overlay { position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px;
+    background:radial-gradient(ellipse at center, rgba(3,10,25,.35), rgba(3,10,25,.78)); }
+  body[data-state="menu"] #startScreen, body[data-state="overpanel"] #overScreen { display:flex; }
+  .card { width:min(520px,100%); max-height:100%; overflow:auto; padding:22px 24px 24px; text-align:center;
+    background:var(--glass); border:1px solid var(--line); border-radius:20px; box-shadow:0 20px 60px rgba(0,0,0,.45);
+    backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+  h1 { margin:0 0 4px; font-size:clamp(28px,6vw,40px); letter-spacing:.02em; color:var(--gold); line-height:1.1; }
+  h1 small { display:block; font-size:.8em; margin-top:4px; }
+  .bi { margin:12px 0; line-height:1.5; font-size:15px; }
+  .bi span { display:block; }
+  .bi span[lang="ar"] { opacity:.92; margin-top:2px; }
+  .keys { display:inline-block; padding:1px 7px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; font-size:12px; background:rgba(255,255,255,.08); }
+  .row { display:flex; justify-content:center; gap:22px; flex-wrap:wrap; margin:10px 0 4px; }
+  .big { font-size:34px; font-weight:800; color:var(--gold); line-height:1.1; }
+  .tag { font-size:12px; opacity:.8; display:flex; gap:.7em; justify-content:center; }
+  .newbest { color:#7dffb0; font-weight:700; margin:6px 0; min-height:1.4em; }
+  button.cta { margin-top:10px; padding:12px 30px; border:0; border-radius:999px; cursor:pointer; font:inherit; font-weight:800; font-size:18px;
+    color:#2a1a00; background:linear-gradient(180deg,#ffd75e,#ffb020); box-shadow:0 6px 0 #b87400, 0 12px 24px rgba(0,0,0,.4);
+    display:inline-flex; gap:.7em; align-items:center; }
+  button.cta:active { transform:translateY(3px); box-shadow:0 3px 0 #b87400, 0 8px 16px rgba(0,0,0,.4); }
+  button.cta:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+
+  #touch { position:fixed; left:0; right:0; bottom:0; display:none; justify-content:space-between; align-items:flex-end;
+    padding:0 calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px));
+    pointer-events:none; }
+  body.touch[data-state="playing"] #touch { display:flex; }
+  #touch .grp { display:flex; gap:12px; pointer-events:auto; }
+  #touch .grp.v { flex-direction:column; }
+  #touch button { width:70px; height:70px; border-radius:50%; border:1px solid var(--line); color:#fff; font-size:26px;
+    background:rgba(8,20,40,.55); backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); touch-action:none; }
+  #touch button.on { background:rgba(255,200,61,.55); }
+
+  #flash { position:fixed; inset:0; background:#ff2a1a; opacity:0; pointer-events:none; }
+  #loading { position:fixed; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+    background:#06101f; font-size:18px; z-index:10; transition:opacity .5s; }
+  #loading.gone { opacity:0; pointer-events:none; }
+  @media (max-height:520px) { .card { padding:12px 16px; } .bi { margin:6px 0; font-size:13px; } .big { font-size:26px; } }
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.170.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body data-state="menu">
+<canvas id="c"></canvas>
+<div id="bar"></div>
+<div id="flash"></div>
+
+<div id="hud" aria-live="off">
+  <div class="stat"><div class="lbl"><span>Score</span><span lang="ar" dir="rtl">النقاط</span></div><div class="val" id="score">0</div></div>
+  <div class="stat"><div class="lbl"><span>Time</span><span lang="ar" dir="rtl">الوقت</span></div><div class="val" id="time">60</div></div>
+  <div class="stat"><div class="lbl"><span>Best</span><span lang="ar" dir="rtl">الأفضل</span></div><div class="val" id="best">0</div></div>
+</div>
+
+<div id="startScreen" class="overlay">
+  <div class="card">
+    <h1>Lighthouse Rush<small lang="ar" dir="rtl">سباق المنارة</small></h1>
+    <p class="bi">
+      <span>Sail around the rocky island and grab the floating coins before the 60 seconds are up. Don't hit a rock!</span>
+      <span lang="ar" dir="rtl">أبحر حول الجزيرة الصخرية والتقط العملات العائمة قبل انتهاء 60 ثانية. احذر من الاصطدام بالصخور!</span>
+    </p>
+    <p class="bi">
+      <span><b>Steer:</b> <span class="keys">←</span> <span class="keys">→</span> <span class="keys">↑</span> <span class="keys">↓</span> / <span class="keys">W</span><span class="keys">A</span><span class="keys">S</span><span class="keys">D</span> or touch buttons</span>
+      <span lang="ar" dir="rtl"><b>القيادة:</b> الأسهم أو WASD أو أزرار اللمس</span>
+    </p>
+    <div class="tag"><span>Best score</span><span lang="ar" dir="rtl">أفضل نتيجة</span></div>
+    <div class="big" id="startBest">0</div>
+    <button class="cta" id="btnStart" type="button"><span>Start</span><span lang="ar" dir="rtl">ابدأ</span></button>
+    <p class="bi" style="font-size:12px;opacity:.7"><span>Press Enter or Space</span><span lang="ar" dir="rtl">اضغط Enter أو المسافة</span></p>
+  </div>
+</div>
+
+<div id="overScreen" class="overlay">
+  <div class="card">
+    <h1><span id="overEn">Game Over</span><small lang="ar" dir="rtl" id="overAr">انتهت اللعبة</small></h1>
+    <div class="row">
+      <div><div class="tag"><span>Score</span><span lang="ar" dir="rtl">النقاط</span></div><div class="big" id="overScore">0</div></div>
+      <div><div class="tag"><span>Best</span><span lang="ar" dir="rtl">الأفضل</span></div><div class="big" id="overBest">0</div></div>
+    </div>
+    <div class="newbest" id="newBest"></div>
+    <button class="cta" id="btnRestart" type="button"><span>Play again</span><span lang="ar" dir="rtl">العب مرة أخرى</span></button>
+    <p class="bi" style="font-size:12px;opacity:.7"><span>Press Enter, Space or R</span><span lang="ar" dir="rtl">اضغط Enter أو المسافة أو R</span></p>
+  </div>
+</div>
+
+<div id="touch">
+  <div class="grp"><button type="button" data-k="left" aria-label="Left / يسار">◀</button><button type="button" data-k="right" aria-label="Right / يمين">▶</button></div>
+  <div class="grp v"><button type="button" data-k="up" aria-label="Forward / أمام">▲</button><button type="button" data-k="down" aria-label="Brake / فرامل">▼</button></div>
+</div>
+
+<div id="loading"><div>Loading… <span lang="ar" dir="rtl">جارٍ التحميل…</span></div></div>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+const C = h => new THREE.Color(h);
+const body = document.body;
+const GAME_TIME = 60;
+const ISLAND_R = 7.2;
+const BOUND = 64;
+
+/* ---------- renderer ---------- */
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+} catch (e) {
+  $('loading').innerHTML = '<div>WebGL is not available. <span lang="ar" dir="rtl">WebGL غير متاح.</span></div>';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xa9d4f2, 0.0145);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.5, 1400);
+
+/* ---------- waves (CPU + GPU share the same function) ---------- */
+// [amp, kx, kz, speed, phase]
+const W = [
+  [0.22, 0.30, 0.00, 0.9, 0.0],
+  [0.18, 0.00, 0.42, 1.3, 1.7],
+  [0.12, 0.25, 0.25, 1.1, 0.5],
+  [0.07, 0.50, -0.35, 1.9, 2.2],
+];
+const f = n => '(' + n.toFixed(4) + ')';
+const glslWave = `
+float waveH(vec2 p){ float h=0.0;
+${W.map(w => `h+=${f(w[0])}*sin(${f(w[1])}*p.x+${f(w[2])}*p.y+${f(w[3])}*uTime+${f(w[4])});`).join('\n')}
+return h; }
+vec2 waveG(vec2 p){ vec2 g=vec2(0.0);
+${W.map(w => `g+=${f(w[0])}*cos(${f(w[1])}*p.x+${f(w[2])}*p.y+${f(w[3])}*uTime+${f(w[4])})*vec2(${f(w[1])},${f(w[2])});`).join('\n')}
+return g; }`;
+let T = 0;
+function waveH(x, z) { let h = 0; for (const w of W) h += w[0] * Math.sin(w[1] * x + w[2] * z + w[3] * T + w[4]); return h; }
+const grad = { x: 0, z: 0 };
+function waveGrad(x, z) {
+  let gx = 0, gz = 0;
+  for (const w of W) { const c = w[0] * Math.cos(w[1] * x + w[2] * z + w[3] * T + w[4]); gx += c * w[1]; gz += c * w[2]; }
+  grad.x = gx; grad.z = gz;
+}
+
+/* ---------- sky ---------- */
+const skyGroup = new THREE.Group();
+scene.add(skyGroup);
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  uniforms: {
+    uTop: { value: C(0x3a86d8) }, uHor: { value: C(0xa9d4f2) },
+    uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uGlow: { value: new THREE.Color(0, 0, 0) },
+  },
+  vertexShader: `varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uGlow; varying vec3 vP;
+    void main(){ vec3 d=normalize(vP); float h=max(d.y,0.0);
+      vec3 col=mix(uHor,uTop,clamp(pow(h,0.45),0.0,1.0));
+      col+=uGlow*pow(max(dot(d,uSunDir),0.0),5.0);
+      gl_FragColor=vec4(col,1.0);
+      #include <colorspace_fragment>
+    }`,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 12), skyMat);
+sky.frustumCulled = false; sky.renderOrder = -100;
+skyGroup.add(sky);
+
+const starGeo = new THREE.BufferGeometry();
+{
+  const n = 700, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * Math.PI * 2, y = Math.pow(Math.random(), 0.8) * 0.95 + 0.03, r = Math.sqrt(1 - y * y);
+    a[i * 3] = Math.cos(u) * r * 700; a[i * 3 + 1] = y * 700; a[i * 3 + 2] = Math.sin(u) * r * 700;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(a, 3));
+}
+const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.7, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+const stars = new THREE.Points(starGeo, starMat);
+stars.frustumCulled = false;
+skyGroup.add(stars);
+
+const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(24, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff1c0, fog: false, toneMapped: false }));
+const moonDisc = new THREE.Mesh(new THREE.SphereGeometry(16, 16, 12), new THREE.MeshBasicMaterial({ color: 0xdfe8ff, fog: false, toneMapped: false, transparent: true }));
+scene.add(sunDisc, moonDisc);
+
+/* ---------- lights ---------- */
+const hemi = new THREE.HemisphereLight(0xaad4ff, 0x0b3a5c, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 1, far: 280 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+/* ---------- water ---------- */
+const timeU = { value: 0 };
+const waterMat = new THREE.MeshPhongMaterial({ color: 0x0c6aa6, specular: 0x99bbdd, shininess: 85 });
+waterMat.onBeforeCompile = sh => {
+  sh.uniforms.uTime = timeU;
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vH;\n' + glslWave)
+    .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec2 wg_=waveG(position.xz); objectNormal=normalize(vec3(-wg_.x,1.0,-wg_.y));')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y+=waveH(position.xz); vH=transformed.y;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vH;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb+=vec3(0.03,0.07,0.09)*smoothstep(0.05,0.55,vH);');
+};
+waterMat.customProgramCacheKey = () => 'water-v1';
+const waterGeo = new THREE.PlaneGeometry(480, 480, 192, 192);
+waterGeo.rotateX(-Math.PI / 2);
+const water = new THREE.Mesh(waterGeo, waterMat);
+water.receiveShadow = true; water.frustumCulled = false;
+scene.add(water);
+
+/* ---------- rocky geometry helpers ---------- */
+function jitter(geo, amt, seed) {
+  const p = geo.attributes.position;
+  const n = (x, y, z, k) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 19.3 + seed) * 43758.5453; return s - Math.floor(s) - 0.5; };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    p.setXYZ(i, x * (1 + amt * n(x, y, z, 1) * 2), y * (1 + amt * n(x, y, z, 2)), z * (1 + amt * n(x, y, z, 3) * 2));
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const rockMat = new THREE.MeshStandardMaterial({ color: 0x6f675b, roughness: 1, flatShading: true });
+const rockMat2 = new THREE.MeshStandardMaterial({ color: 0x58524a, roughness: 1, flatShading: true });
+const foamMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide });
+const foamGeo = new THREE.RingGeometry(0.9, 1.5, 28); foamGeo.rotateX(-Math.PI / 2);
+
+/* ---------- island + lighthouse ---------- */
+const foamMeshes = [];
+const island = new THREE.Group(); scene.add(island);
+{
+  const base = new THREE.Mesh(jitter(new THREE.CylinderGeometry(4.3, 8, 2.4, 11, 2), 0.1, 1), rockMat);
+  base.position.y = 0.2; base.castShadow = base.receiveShadow = true; island.add(base);
+  const rimGeo = jitter(new THREE.IcosahedronGeometry(1, 0), 0.18, 7);
+  const N = 10;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2 + Math.random() * 0.3, r = 4.6 + Math.random() * 0.8, s = 1.3 + Math.random() * 0.6;
+    const m = new THREE.Mesh(rimGeo, i % 2 ? rockMat : rockMat2);
+    m.scale.set(s, s * 0.8, s); m.position.set(Math.cos(a) * r, 0.1 + Math.random() * 0.3, Math.sin(a) * r);
+    m.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+    m.castShadow = m.receiveShadow = true; island.add(m);
+  }
+  const foam = new THREE.Mesh(foamGeo, foamMat); foam.scale.setScalar(ISLAND_R * 0.98); foam.position.y = 0.3;
+  scene.add(foam); foamMeshes.push({ m: foam, s: ISLAND_R * 0.98, ph: 0 });
+}
+
+const lampY = 12.05;
+const glassMat = new THREE.MeshStandardMaterial({ color: 0xfff2b8, emissive: 0xffe08a, emissiveIntensity: 1, transparent: true, opacity: 0.9, roughness: 0.2 });
+{
+  const white = new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.75 });
+  const red = new THREE.MeshStandardMaterial({ color: 0xc8312b, roughness: 0.7 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2c333d, roughness: 0.8 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; island.add(m); return m; };
+  const rAt = y => lerp(2.1, 1.4, (y - 1.4) / 9.6);
+  add(new THREE.CylinderGeometry(2.6, 2.9, 0.6, 20), rockMat2, 0, 1.6, 0);
+  let y = 1.4; const sh = 2.4;
+  for (let i = 0; i < 4; i++) { add(new THREE.CylinderGeometry(rAt(y + sh), rAt(y), sh, 28), i % 2 ? red : white, 0, y + sh / 2, 0); y += sh; }
+  add(new THREE.CylinderGeometry(2.0, 1.65, 0.3, 28), dark, 0, 11.15, 0);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.05, 6, 36), dark); rail.rotation.x = Math.PI / 2; rail.position.y = 11.8; island.add(rail);
+  const postGeo = new THREE.CylinderGeometry(0.04, 0.04, 0.65, 5);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; add(postGeo, dark, Math.cos(a) * 1.85, 11.6, Math.sin(a) * 1.85).castShadow = false; }
+  const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 1.5, 20), glassMat); glass.position.y = lampY; island.add(glass);
+  add(new THREE.CylinderGeometry(1.15, 1.05, 0.14, 20), dark, 0, 12.87, 0);
+  add(new THREE.ConeGeometry(1.3, 1.0, 20), red, 0, 13.45, 0);
+  add(new THREE.SphereGeometry(0.15, 10, 8), dark, 0, 14.05, 0);
+  add(new THREE.BoxGeometry(0.75, 1.3, 0.3), dark, 0, 2.6, rAt(2.6) - 0.05);
+  for (const [wy, wa] of [[5.0, 0.6], [6.6, 3.7], [8.4, 2.2], [9.6, 5.3]]) {
+    const w = add(new THREE.BoxGeometry(0.3, 0.5, 0.2), dark, 0, wy, 0);
+    const r = rAt(wy) - 0.02; w.position.set(Math.sin(wa) * r, wy, Math.cos(wa) * r); w.rotation.y = wa;
+  }
+}
+
+/* beam: two opposite rotating spot lights + volumetric-looking cones */
+const beamMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+  uniforms: { uStr: { value: 0.1 }, uCol: { value: C(0xfff0b8) } },
+  vertexShader: `varying vec3 vN; varying vec3 vV; varying float vX;
+    void main(){ vX=position.x; vec4 mv=modelViewMatrix*vec4(position,1.0); vN=normalize(normalMatrix*normal); vV=normalize(-mv.xyz); gl_Position=projectionMatrix*mv; }`,
+  fragmentShader: `uniform float uStr; uniform vec3 uCol; varying vec3 vN; varying vec3 vV; varying float vX;
+    void main(){ float f=pow(abs(dot(normalize(vN),normalize(vV))),1.5);
+      float a=uStr*f*smoothstep(0.0,4.0,vX)*(1.0-vX/60.0);
+      gl_FragColor=vec4(uCol,a);
+      #include <colorspace_fragment>
+    }`,
+});
+const beamGeo = new THREE.ConeGeometry(6, 60, 24, 1, true);
+beamGeo.translate(0, -30, 0); beamGeo.rotateZ(Math.PI / 2); // apex at origin, opens along +x
+const beamPivot = new THREE.Group(); beamPivot.position.y = lampY; scene.add(beamPivot);
+const spots = [];
+for (let i = 0; i < 2; i++) {
+  const tilt = new THREE.Group(); tilt.rotation.set(0, i * Math.PI, -0.19);
+  const beam = new THREE.Mesh(beamGeo, beamMat); beam.frustumCulled = false; tilt.add(beam);
+  const spot = new THREE.SpotLight(0xfff0c0, 4, 0, 0.2, 0.8, 0);
+  spot.position.set(1.1, 0, 0);
+  const tgt = new THREE.Object3D(); tgt.position.set(40, 0, 0);
+  tilt.add(tgt, spot); spot.target = tgt;
+  beamPivot.add(tilt); spots.push(spot);
+}
+
+/* ---------- boat ---------- */
+const boatG = new THREE.Group(); boatG.rotation.order = 'YXZ'; scene.add(boatG);
+const boatLamp = new THREE.PointLight(0xffd9a0, 0, 16, 2);
+const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.26), new THREE.MeshStandardMaterial({ color: 0xffc83d, side: THREE.DoubleSide, roughness: 0.7 }));
+const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe0a0, emissive: 0xffc860, emissiveIntensity: 1 }));
+{
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.65, -1.3); shape.lineTo(0.65, -1.3); shape.lineTo(0.75, 0.3);
+  shape.quadraticCurveTo(0.55, 1.1, 0, 1.7); shape.quadraticCurveTo(-0.55, 1.1, -0.75, 0.3); shape.closePath();
+  const hullGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.5, bevelEnabled: false, curveSegments: 8 });
+  hullGeo.rotateX(Math.PI / 2); hullGeo.translate(0, 0.25, 0);
+  const deckGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false, curveSegments: 8 });
+  deckGeo.rotateX(Math.PI / 2); deckGeo.translate(0, 0.3, 0);
+  const mk = (geo, color, x, y, z, rough = 0.7) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: rough })); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; boatG.add(m); return m; };
+  mk(hullGeo, 0x1f4c80, 0, 0, 0);
+  const deck = mk(deckGeo, 0xe9dcc2, 0, 0, 0); deck.scale.set(0.88, 1, 0.88);
+  mk(new THREE.BoxGeometry(0.8, 0.55, 0.9), 0xf2f2f2, 0, 0.58, -0.35);
+  mk(new THREE.BoxGeometry(0.84, 0.18, 0.55), 0x1b2430, 0, 0.64, -0.35, 0.3);
+  mk(new THREE.BoxGeometry(0.95, 0.07, 1.05), 0xd2402c, 0, 0.9, -0.35);
+  mk(new THREE.CylinderGeometry(0.035, 0.035, 1.2, 6), 0x9aa3ad, 0, 1.5, -0.35);
+  lampBulb.position.set(0, 2.14, -0.35); boatG.add(lampBulb);
+  boatLamp.position.set(0, 2.2, -0.35); boatG.add(boatLamp);
+  flag.position.set(0.27, 1.95, -0.35); flag.rotation.y = Math.PI / 2; flag.castShadow = true; boatG.add(flag);
+}
+
+/* ---------- rocks (obstacles) ---------- */
+const rocks = [];
+const START = { x: 0, z: -15 };
+{
+  const variants = [1, 2, 3].map(s => jitter(new THREE.DodecahedronGeometry(1, 0), 0.2, s * 5));
+  let tries = 0;
+  while (rocks.length < 18 && tries++ < 4000) {
+    const a = Math.random() * Math.PI * 2, d = 13 + Math.random() * 47;
+    const x = Math.cos(a) * d, z = Math.sin(a) * d, s = 1.3 + Math.random() * 1.3, r = s * 0.85;
+    if (Math.hypot(x, z) < ISLAND_R + r + 5) continue;
+    if (Math.hypot(x - START.x, z - START.z) < 10 + r) continue;
+    if (rocks.some(k => Math.hypot(x - k.x, z - k.z) < k.r + r + 4.5)) continue;
+    const m = new THREE.Mesh(variants[rocks.length % 3], rocks.length % 2 ? rockMat : rockMat2);
+    m.scale.set(s, s * (0.75 + Math.random() * 0.3), s); m.position.set(x, -0.25 * s, z);
+    m.rotation.set(Math.random() * 3, Math.random() * 6, Math.random() * 3);
+    m.castShadow = m.receiveShadow = true; scene.add(m);
+    const fm = new THREE.Mesh(foamGeo, foamMat); fm.scale.setScalar(s * 0.95); fm.position.set(x, 0.3, z);
+    scene.add(fm); foamMeshes.push({ m: fm, s: s * 0.95, ph: Math.random() * 6 });
+    rocks.push({ x, z, r });
+  }
+}
+
+/* ---------- coins ---------- */
+const coinGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.12, 24); coinGeo.rotateX(Math.PI / 2);
+const coinRimGeo = new THREE.TorusGeometry(0.5, 0.05, 6, 24);
+const coinMat = new THREE.MeshStandardMaterial({ color: 0xffc41a, metalness: 0.35, roughness: 0.35, emissive: 0xb87400, emissiveIntensity: 0.7 });
+const glowMat = new THREE.MeshBasicMaterial({ color: 0xffd45a, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const glowGeo = new THREE.CylinderGeometry(0.1, 0.22, 4.5, 8, 1, true);
+const coins = [];
+const MAX_COINS = 9;
+let spawnCd = 0;
+function spawnCoin(boatX, boatZ) {
+  for (let t = 0; t < 40; t++) {
+    const a = Math.random() * Math.PI * 2, d = 10 + Math.random() * 50;
+    const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (Math.hypot(x, z) < ISLAND_R + 3.5) continue;
+    if (Math.hypot(x - boatX, z - boatZ) < 9) continue;
+    if (rocks.some(k => Math.hypot(x - k.x, z - k.z) < k.r + 2.6)) continue;
+    if (coins.some(c => Math.hypot(x - c.x, z - c.z) < 6)) continue;
+    const g = new THREE.Group();
+    const spin = new THREE.Group();
+    const face = new THREE.Mesh(coinGeo, coinMat); face.castShadow = true;
+    const rim = new THREE.Mesh(coinRimGeo, coinMat);
+    spin.add(face, rim); g.add(spin);
+    const glow = new THREE.Mesh(glowGeo, glowMat); glow.position.y = 1.8; g.add(glow);
+    g.position.set(x, 1, z); g.scale.setScalar(0.001); scene.add(g);
+    coins.push({ g, spin, x, z, born: T, ph: Math.random() * 6 });
+    return;
+  }
+}
+function clearCoins() { for (const c of coins) scene.remove(c.g); coins.length = 0; }
+
+/* collect bursts (pooled) */
+const burstGeo = new THREE.RingGeometry(0.7, 1, 28); burstGeo.rotateX(-Math.PI / 2);
+const bursts = [];
+for (let i = 0; i < 6; i++) {
+  const m = new THREE.Mesh(burstGeo, new THREE.MeshBasicMaterial({ color: 0xffd54a, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+  m.visible = false; scene.add(m); bursts.push({ m, t: 1 });
+}
+let burstIdx = 0;
+function burst(x, z) { const b = bursts[burstIdx++ % bursts.length]; b.t = 0; b.m.visible = true; b.m.position.set(x, waveH(x, z) + 0.35, z); }
+
+/* ---------- audio (tiny synth, no external files) ---------- */
+let AC = null;
+function tone(fq, d, type = 'sine', vol = 0.1, slide = 0) {
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime;
+    o.type = type; o.frequency.setValueAtTime(fq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(fq * slide, t0 + d);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+    o.connect(g); g.connect(AC.destination); o.start(); o.stop(t0 + d);
+  } catch (e) { /* audio is optional */ }
+}
+
+/* ---------- game state ---------- */
+const boat = { x: START.x, z: START.z, h: Math.PI / 2, speed: 0, turn: 0 };
+let state = 'menu', reason = '', score = 0, elapsed = 0, overTimer = 0, sinkT = 0, shakeT = 0, panelShown = false;
+let best = 0;
+try { best = parseInt(localStorage.getItem('lighthouseRushBest') || '0', 10) || 0; } catch (e) { /* storage blocked */ }
+const el = { score: $('score'), time: $('time'), best: $('best'), bar: $('bar'), flash: $('flash') };
+let shown = { score: -1, time: -1, best: -1 };
+function setState(s) { state = s; body.dataset.state = s === 'over' && panelShown ? 'overpanel' : s; }
+function hud() {
+  const t = Math.ceil(Math.max(0, GAME_TIME - elapsed));
+  if (shown.score !== score) { shown.score = score; el.score.textContent = score; el.score.animate([{ transform: 'scale(1.4)' }, { transform: 'scale(1)' }], { duration: 260, easing: 'ease-out' }); }
+  if (shown.time !== t) { shown.time = t; el.time.textContent = t; el.time.classList.toggle('warn', t <= 10 && state === 'playing'); }
+  const b = Math.max(best, score);
+  if (shown.best !== b) { shown.best = b; el.best.textContent = b; }
+  el.bar.style.transform = 'scaleX(' + (state === 'menu' ? 0 : clamp(1 - elapsed / GAME_TIME, 0, 1)).toFixed(4) + ')';
+}
+
+function resetGame() {
+  Object.assign(boat, { x: START.x, z: START.z, h: Math.PI / 2, speed: 0, turn: 0 });
+  clearCoins(); score = 0; elapsed = 0; overTimer = 0; sinkT = 0; shakeT = 0; panelShown = false; reason = ''; spawnCd = 0;
+  for (let i = 0; i < 5; i++) spawnCoin(boat.x, boat.z);
+  camHead = boat.h;
+}
+function startGame() {
+  tone(520, 0.1, 'triangle'); setTimeout(() => tone(780, 0.14, 'triangle'), 90);
+  resetGame(); setState('playing'); hud();
+}
+function endGame(why) {
+  reason = why; overTimer = 0; panelShown = false;
+  if (why === 'crash') { sinkT = 0.0001; shakeT = 0.5; boat.speed = 0; tone(150, 0.6, 'sawtooth', 0.16, 0.3); el.flash.animate([{ opacity: 0.55 }, { opacity: 0 }], { duration: 500 }); }
+  else tone(330, 0.5, 'triangle', 0.12, 0.6);
+  setState('over');
+}
+function showOver() {
+  panelShown = true;
+  const isNew = score > best && score > 0;
+  if (score > best) { best = score; try { localStorage.setItem('lighthouseRushBest', String(best)); } catch (e) { /* ignore */ } }
+  $('overEn').textContent = reason === 'crash' ? 'Crashed into a rock!' : "Time's up!";
+  $('overAr').textContent = reason === 'crash' ? 'اصطدمت بصخرة!' : 'انتهى الوقت!';
+  $('overScore').textContent = score; $('overBest').textContent = best;
+  $('newBest').innerHTML = isNew ? 'New best score! <span lang="ar" dir="rtl">رقم قياسي جديد!</span>' : '';
+  $('startBest').textContent = best;
+  setState('over'); hud();
+}
+
+/* ---------- input ---------- */
+const kb = { up: false, down: false, left: false, right: false };
+const tc = { up: false, down: false, left: false, right: false };
+const keyMap = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+addEventListener('keydown', e => {
+  const k = keyMap[e.code];
+  if (k) { kb[k] = true; e.preventDefault(); return; }
+  if (e.repeat) return;
+  if (e.code === 'Enter' || e.code === 'Space' || (e.code === 'KeyR' && state === 'over')) {
+    if (state === 'menu' || (state === 'over' && panelShown)) { e.preventDefault(); startGame(); }
+  }
+});
+addEventListener('keyup', e => { const k = keyMap[e.code]; if (k) { kb[k] = false; e.preventDefault(); } });
+addEventListener('blur', () => { for (const k in kb) kb[k] = tc[k] = false; document.querySelectorAll('#touch button').forEach(b => b.classList.remove('on')); });
+$('btnStart').addEventListener('click', e => { e.currentTarget.blur(); startGame(); });
+$('btnRestart').addEventListener('click', e => { e.currentTarget.blur(); startGame(); });
+if (matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0) body.classList.add('touch');
+document.querySelectorAll('#touch button').forEach(b => {
+  const k = b.dataset.k;
+  const set = v => { tc[k] = v; b.classList.toggle('on', v); };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) { } set(true); });
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => set(false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+/* ---------- environment (day -> dusk -> night over 60 s) ---------- */
+const P = {
+  topN: C(0x050a1c), topS: C(0x3b3f86), topD: C(0x3a86d8),
+  horN: C(0x0e1e3c), horS: C(0xf08a50), horD: C(0xa9d4f2),
+  dirN: C(0x7a96d6), dirS: C(0xff9a5a), dirD: C(0xfff1d8),
+  watN: C(0x04203d), watS: C(0x1f4a73), watD: C(0x0c6aa6),
+};
+const mix3 = (out, n, s, d, t1, t2) => out.copy(n).lerp(s, t1).lerp(d, t2);
+const sunDir = new THREE.Vector3(), moonDir = new THREE.Vector3(-0.6, 0.7, 0.5).normalize(), ldir = new THREE.Vector3();
+let pVis = 0.58, nightF = 0;
+function applyEnv(p) {
+  const elev = lerp(1.0, -0.6, p), s = Math.sin(elev), ce = Math.cos(elev);
+  const t1 = sm(-0.3, 0.05, s), t2 = sm(0.05, 0.4, s);
+  nightF = 1 - sm(-0.25, 0.25, s);
+  sunDir.set(0.7 * ce, s, -0.7 * ce).normalize();
+  mix3(skyMat.uniforms.uTop.value, P.topN, P.topS, P.topD, t1, t2);
+  mix3(skyMat.uniforms.uHor.value, P.horN, P.horS, P.horD, t1, t2);
+  skyMat.uniforms.uSunDir.value.copy(sunDir);
+  const glow = clamp(1 - Math.abs(s - 0.08) / 0.3, 0, 1);
+  skyMat.uniforms.uGlow.value.copy(P.horS).multiplyScalar(glow * 0.55);
+  scene.fog.color.copy(skyMat.uniforms.uHor.value);
+  scene.fog.density = lerp(0.0145, 0.0165, nightF);
+  hemi.color.copy(skyMat.uniforms.uTop.value).lerp(skyMat.uniforms.uHor.value, 0.4);
+  hemi.intensity = lerp(lerp(0.34, 0.6, t1), 0.85, t2);
+  mix3(sun.color, P.dirN, P.dirS, P.dirD, t1, t2);
+  sun.intensity = lerp(lerp(0.6, 1.5, t1), 2.6, t2);
+  ldir.copy(moonDir).lerp(sunDir, sm(-0.05, 0.2, s)); ldir.y = Math.max(ldir.y, 0.38); ldir.normalize();
+  mix3(waterMat.color, P.watN, P.watS, P.watD, t1, t2);
+  waterMat.specular.setScalar(lerp(0.5, 0.6, 1 - nightF));
+  starMat.opacity = 1 - sm(-0.4, -0.02, s);
+  sunDisc.visible = s > -0.12; sunDisc.material.color.setHSL(0.12 - 0.07 * (1 - t2), 1, lerp(0.7, 0.88, t2));
+  moonDisc.material.opacity = nightF; moonDisc.visible = nightF > 0.02;
+  for (const sp of spots) sp.intensity = lerp(2.5, 11, nightF);
+  glassMat.emissiveIntensity = lerp(0.5, 2.6, nightF);
+  beamMat.uniforms.uStr.value = lerp(0.07, 0.4, nightF);
+  boatLamp.intensity = lerp(0, 22, nightF);
+  lampBulb.material.emissiveIntensity = lerp(0.3, 2.5, nightF);
+  foamMat.color.setScalar(lerp(0.3, 1, 1 - nightF * 0.7));
+  glowMat.opacity = lerp(0.12, 0.3, nightF);
+}
+
+/* ---------- boat simulation ---------- */
+function stepBoat(dt) {
+  const up = kb.up || tc.up, dn = kb.down || tc.down, lf = kb.left || tc.left, rt = kb.right || tc.right;
+  const thr = (up ? 1 : 0) - (dn ? 1 : 0);
+  const target = thr > 0 ? 13 : thr < 0 ? -4.5 : 0;
+  boat.speed += (target - boat.speed) * (1 - Math.exp(-(thr ? 1.2 : 0.45) * dt));
+  const steer = (lf ? 1 : 0) - (rt ? 1 : 0);
+  const tt = steer * 1.75 * clamp(Math.abs(boat.speed) / 5, 0.4, 1);
+  boat.turn += (tt - boat.turn) * (1 - Math.exp(-6 * dt));
+  boat.h += boat.turn * dt * (boat.speed < -0.5 ? -1 : 1);
+  moveBoat(dt);
+}
+function moveBoat(dt) {
+  boat.x += Math.sin(boat.h) * boat.speed * dt; boat.z += Math.cos(boat.h) * boat.speed * dt;
+  const d = Math.hypot(boat.x, boat.z);
+  if (d > BOUND) { boat.x *= BOUND / d; boat.z *= BOUND / d; boat.speed *= 1 - Math.min(1, 3 * dt); }
+}
+function hitRock() {
+  const R = 0.8, cx = boat.x + Math.sin(boat.h) * 0.45, cz = boat.z + Math.cos(boat.h) * 0.45;
+  if (Math.hypot(cx, cz) < ISLAND_R + R) return true;
+  for (const k of rocks) { const dx = cx - k.x, dz = cz - k.z, rr = k.r + R; if (dx * dx + dz * dz < rr * rr) return true; }
+  return false;
+}
+function updateBoatMesh() {
+  const y = waveH(boat.x, boat.z);
+  waveGrad(boat.x, boat.z);
+  const fx = Math.sin(boat.h), fz = Math.cos(boat.h), rx = -fz, rz = fx;
+  let pitch = -Math.atan((grad.x * fx + grad.z * fz) * 0.9);
+  let roll = -Math.atan((grad.x * rx + grad.z * rz) * 0.9) + boat.turn * 0.1 * clamp(boat.speed / 13, 0, 1);
+  let yy = y + 0.05;
+  if (sinkT > 0) { const s = Math.min(sinkT, 1.8); yy -= s * 0.8; pitch += s * 0.35; roll += s * 0.3; }
+  boatG.position.set(boat.x, yy, boat.z);
+  boatG.rotation.set(pitch, boat.h, roll);
+  flag.rotation.y = Math.PI / 2 + Math.sin(T * 9) * 0.35 * (0.4 + Math.abs(boat.speed) / 13);
+}
+
+/* ---------- camera ---------- */
+const camPos = new THREE.Vector3(30, 11, 0), camLook = new THREE.Vector3(0, 6, 0);
+const tPos = new THREE.Vector3(), tLook = new THREE.Vector3();
+let camHead = boat.h;
+function updateCamera(dt) {
+  if (state === 'menu') {
+    const a = T * 0.1;
+    tPos.set(Math.cos(a) * 32, 10, Math.sin(a) * 32); tLook.set(0, 6.5, 0);
+  } else {
+    let dh = boat.h - camHead; dh = Math.atan2(Math.sin(dh), Math.cos(dh));
+    camHead += dh * (1 - Math.exp(-2.8 * dt));
+    const fx = Math.sin(camHead), fz = Math.cos(camHead), back = 10 + Math.max(0, boat.speed) * 0.12;
+    tPos.set(boat.x - fx * back, 5.8 + Math.max(0, boat.speed) * 0.04, boat.z - fz * back);
+    tLook.set(boat.x + fx * 5, 1.0, boat.z + fz * 5);
+  }
+  camPos.lerp(tPos, 1 - Math.exp(-3.5 * dt));
+  camLook.lerp(tLook, 1 - Math.exp(-6 * dt));
+  camera.position.copy(camPos);
+  if (shakeT > 0) { shakeT -= dt; const k = shakeT * 1.2; camera.position.x += (Math.random() - 0.5) * k; camera.position.y += (Math.random() - 0.5) * k; }
+  camera.lookAt(camLook);
+  camera.fov = lerp(camera.fov, (camera.aspect < 1 ? 74 : 62) + (state === 'playing' ? clamp(boat.speed, 0, 13) * 0.45 : 0), 1 - Math.exp(-4 * dt));
+  camera.updateProjectionMatrix();
+}
+
+/* ---------- main loop ---------- */
+let last = null, firstFrame = true;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (last === null) last = now;
+  const dt = Math.min(Math.max((now - last) / 1000, 0.0001), 0.05); last = now;
+  T += dt; timeU.value = T;
+
+  if (state === 'playing') {
+    elapsed += dt; stepBoat(dt);
+    if (hitRock()) endGame('crash');
+    else if (elapsed >= GAME_TIME) { elapsed = GAME_TIME; endGame('time'); }
+  } else if (state === 'over') {
+    overTimer += dt;
+    if (reason === 'crash') sinkT += dt; else { boat.speed *= Math.exp(-1.5 * dt); boat.turn *= Math.exp(-4 * dt); moveBoat(dt); }
+    if (!panelShown && overTimer > (reason === 'crash' ? 1.0 : 0.5)) showOver();
+  } else { boat.speed = 0; }
+
+  // coins
+  if (state !== 'over' || reason !== 'crash') {
+    spawnCd -= dt;
+    if (coins.length < MAX_COINS && spawnCd <= 0) { spawnCoin(boat.x, boat.z); spawnCd = 0.35; }
+  }
+  for (let i = coins.length - 1; i >= 0; i--) {
+    const c = coins[i];
+    c.g.scale.setScalar(Math.min(1, (T - c.born) * 2.5));
+    c.g.position.set(c.x, waveH(c.x, c.z) + 0.95 + Math.sin(T * 2 + c.ph) * 0.12, c.z);
+    c.spin.rotation.y = T * 2.4 + c.ph;
+    if (state === 'playing') {
+      const dx = boat.x - c.x, dz = boat.z - c.z;
+      if (dx * dx + dz * dz < 2.9) {
+        score++; burst(c.x, c.z); scene.remove(c.g); coins.splice(i, 1);
+        tone(880, 0.12, 'triangle', 0.1); setTimeout(() => tone(1320, 0.16, 'triangle', 0.08), 70);
+      }
+    }
+  }
+  for (const b of bursts) if (b.m.visible) {
+    b.t += dt * 1.8;
+    if (b.t >= 1) { b.m.visible = false; continue; }
+    b.m.scale.setScalar(1 + b.t * 5); b.m.material.opacity = (1 - b.t) * 0.8;
+  }
+  for (const f of foamMeshes) { f.m.scale.setScalar(f.s * (1 + Math.sin(T * 1.3 + f.ph) * 0.06)); }
+
+  // time of day
+  const pTarget = state === 'menu' ? 0.58 : elapsed / GAME_TIME;
+  pVis += (pTarget - pVis) * (1 - Math.exp(-3 * dt));
+  applyEnv(pVis);
+
+  beamPivot.rotation.y = -T * 0.9;
+  updateBoatMesh();
+
+  // shadow frustum follows the action (between boat and island)
+  const cx = boat.x * 0.5, cz = boat.z * 0.5;
+  sun.target.position.set(cx, 0, cz);
+  sun.position.set(cx + ldir.x * 120, ldir.y * 120, cz + ldir.z * 120);
+
+  updateCamera(dt);
+  skyGroup.position.copy(camera.position);
+  sunDisc.position.copy(camera.position).addScaledVector(sunDir, 500);
+  moonDisc.position.copy(camera.position).addScaledVector(moonDir, 500);
+
+  hud();
+  renderer.render(scene, camera);
+  if (firstFrame) { firstFrame = false; $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 700); }
+}
+
+function onResize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+addEventListener('resize', onResize);
+addEventListener('orientationchange', onResize);
+
+resetGame();
+$('startBest').textContent = best;
+hud();
+camera.position.copy(camPos);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+ "D1-c4f7": {
+  "model": "claude-opus-5.5",
+  "task": "D1",
+  "run": "20261222-025650"
+ },
+ "D1-58c7": {
+  "model": "claude-opus-5.6",
+  "task": "D1"
+ }
+}

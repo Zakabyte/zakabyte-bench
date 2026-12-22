@@ -1,0 +1,35 @@
+{
+ "task": "D1",
+ "model": "opus55r",
+ "agent": "claude",
+ "model_id": "claude-opus-5-5",
+ "label": "Claude Opus 5.5 (Claude Code)",
+ "run_id": "20261222-025650",
+ "prompt_sha256": "f30152db054cfa3ec28ea30b133794b703abf4e64ba06d8907fe4bdafb58d7ce",
+ "finish_s": 2708.7,
+ "stop_reason": "timeout",
+ "cost_usd": 4.2734,
+ "tokens": {
+  "input": 58,
+  "output": 115695,
+  "reasoning": 0,
+  "cache_read": 4053087,
+  "cache_write": 143581,
+  "total": 115753
+ },
+ "tool_calls": {
+  "bash": 19,
+  "write": 3,
+  "edit": 16,
+  "read": 6,
+  "grep": 1
+ },
+ "models_used": {
+  "claude-opus-5-5": 28
+ },
+ "ttft_s": 3.12,
+ "declared_max_output": null,
+ "effective_output_limit": null,
+ "note": "Reached our 45-minute limit, which includes waiting for our answers: complete page, no final report. Own work time 25:20.",
+ "browser_test_clicked": []
+}

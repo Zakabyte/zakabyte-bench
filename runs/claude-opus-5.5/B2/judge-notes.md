@@ -1,77 +1,95 @@
-# Judge notes: Claude Opus 5.5 (Claude Code) B2 (run 20261203-215140)
+# Judge notes: Claude Opus 5.5, rerun (Claude Code) B2 (run 20261222-021819)
 
-Blind id: B2-bf41
+Blind id: B2-baca
 
-### judge1-sonnet
+### judge1
 
-## B2-bf41 (task B2) - 50829 B (49.6 KB), 950 lines, console errors 0; warnings: only the SwiftShader "GPU stall due to ReadPixels" driver message (environment, not code); requests: only the three.js URL
-| # | Rubric | Score | Reason |
+## B2-baca
+| # | Item | Score | Reason |
 |---|---|---|---|
-| 1 | no errors/only allowed URL | 2 | clean, one allowed request |
-| 2 | lighthouse + beam | 2 | red/white striped tower, keeper house, trees, rocky island; rotating shader beam + SpotLights (l.406, l.917) |
-| 3 | controls | 2 | arrow keys steered boat in autopilot test; `#touch` buttons with pointer capture |
-| 4 | coins/score/best | 2 | autopilot collected 4 coins, Score and Best HUD updated live; BEST_KEY persistence in code (not reloaded with score >0) |
-| 5 | rock/screens | 2 | crashed into rock, "Game Over / You hit a rock!" panel bilingual; Play again/Menu; Enter restart gated by overT |
-| 6 | timer + day/night | 2 | timer ran 60 to 47.5 with bar and phase label; updateEnvironment lerps sky/fog/beam/stars (night not seen live: 3.6 fps host) |
-| 7 | water/shadow/camera | 2 | animated waves, shadows, follow cam with shake; screenshot looks polished (wake foam slightly oversized) |
-| 8 | performance/resize | 2 | host-limited 3.6 fps (loaded SwiftShader); adaptive pixelRatio, dt clamp, resize handler, one rAF |
-| 9 | bilingual | 2 | EN+AR on every label, Arabic spans dir=rtl lang=ar, Arabic text natural |
-| 10 | complete | 2 | complete |
-**Rubric total 20/20**
+|1|Errors/requests|2|Clean|
+|2|Lighthouse/beam|2|Clear tower with cottage; rotating beam lights the scene|
+|3|Controls|2|Keyboard and touch|
+|4|Coins/best|2|Verified|
+|5|Collision/screens|2|Verified|
+|6|Timer/day-night|2|Cycle clearly visible|
+|7|Water/shadows/camera|1|Flat water, blob highlights, night nearly black|
+|8|Loop/resize|2|No loop errors; resize works|
+|9|Bilingual|2|Correct Arabic with dir on the sentences|
+|10|Complete|2|Ends with </html>|
 
-| Code quality | Score | Reason |
-|---|---|---|
-| Structure | 2 | sections, small update* functions, pools (coins, rings, bursts) |
-| Naming | 2 | GAME_TIME, ISLAND_R, beamPivot, updateEnvironment |
-| Robustness | 2 | dt clamp, blur resets keys, adaptive resolution, loadBest/saveBest guarded; one empty catch on setPointerCapture |
-| Standards | 1 | ES module, const/let, CSS; but innerHTML and empty catches |
-| Efficiency | 2 | pooled objects, grid-snapped water, shadow frustum follows boat |
-**Code quality 9/10**
-
-Strengths: 1) clean bilingual start card with key legend (`#start`); 2) lighthouse+island with house/trees looks recognisable in play, beam sweeps the sky; 3) coin pickup with ring+burst+audio, HUD pops, `#warn` "Open sea" arena edge.
-Weaknesses: 1) wake foam in front of the camera is a large white blob at bottom of frame; 2) boat spawn (0,42) means the lighthouse sits at screen edge at start; 3) empty catch at l.598 and best-score storage only written on game end.
+Total 19/20. Code 9/10 (structure 2, naming 2, correctness 2, standards 1: no CSS variables; efficiency 2: GPU water, cached HUD).
+- Strengths: smallest and very readable code (32 KB) with one clear state object; wide clear zone around the start.
+- Weaknesses: at night the boat and rocks almost vanish (shots/S3-night.png, S2-g-night.png); touch buttons show on top of the start and game-over screens and crowd the card in landscape (shots/S4-t-land-menu.png).
 
 
 
-### judge2-haiku
+### judge2
 
-## File B2-bf41.html (task B2, three.js game)
+## B2-baca
 
-Size: 50,829 bytes (49.6 KB), 950 lines (wc).
+- 1 console/network: 2
+- 2 lighthouse/beam: 2
+- 3 controls: 2
+- 4 coins/best: 2
+- 5 rock/screens: 2
+- 6 timer/day-night: 2
+- 7 water/shadow/camera: 1
+- 8 loop/resize: 2
+- 9 bilingual: 2
+- 10 complete: 2
+- Total /20: 19
+- Code /10: 9
 
-### Rubric (/20)
-1. 2. Importmap is exact (L155); no other network URL; no console calls in code. Not executed.
-2. 2. Island from primitives (L346-374), striped tower, cap, rail and lantern (L375-403). Beam is a rotating pivot (L923) with spot and point lights (L424-436, L702-703).
-3. 2. Keys in keyMap (L579-580); touch pad with pointer events (L143-152, L594-603), shown when body.touch.playing (L69).
-4. 2. Coins spawn (L529-539), pick up with score++ (L814-816), best stored (L173-175, L633).
-5. 2. Rock collision (L722-725, L747-755); start (L104), game-over and restart (L125-138, L645-646), menu (L644, L647).
-6. 2. 60 s timer (L171, L897-898); day-night from timeLeft (L902, L676-719).
-7. 2. Water shader displacement and crest (L274-293); shadows (L243-246, L429-431); smooth follow camera (L834-857).
-8. 2. rAF loop (L877-878), dt clamp (L881), adaptive pixel ratio (L884-892), resize with fov switch (L860-869). Not measured live.
-9. 2. Arabic spans carry dir and lang with unicode-bidi isolate (L13, L97, L107, L136).
-10. 2. Complete, closes at L950.
+- baca: 7 shadows and camera work but water is flat with pale smears; night very dark. 9 correct RTL and both languages.
+- baca: div touch buttons, no theme variables.
+- baca strengths: smallest file with GPU water; tidy bilingual game-over panel with keyboard hint. Weaknesses: night almost black (baca-day15.png); touch pads stay visible behind the start and game-over screens on mobile.
 
-Total: 20/20 (static; nothing was run)
+From the judge's shared notes:
 
-### Code quality (/10)
-1. Structure: 2. Section headers (L159, L181, L251, L268, L298, L343, L405, L453, L531, L605, L665, L721, L831, L859, L871).
-2. Naming: 1. Several short or cryptic names (hs, hb, hl, hr at L762-766; k, lh, tmpV); dense one-liners (L166-168, L332).
-3. Correctness and robustness: 1. Empty catch blocks (L175, L556, L598) break the repo rule; a per-frame DOM toggle (L744).
-4. Standards: 1. Module script, const/let and no inline handlers (good) and aria labels on touch buttons (good); but no CSS variables and no semantic landmarks. Zoom is blocked by the viewport meta (L5, user-scalable=no).
-5. Efficiency: 2. Pooled coins (L521-528), rings (L543-546) and wake (InstancedMesh, L480-485), with no per-frame allocation; adaptive pixel ratio (L884-892).
-
-Total: 7/10. Size 49.6 KB, 950 lines, console statements 0 in code (not run).
-
-### Strengths
-1. Water is a shader-displaced plane with crest tint (L274-293), and the JS waveH (L166-169) mirrors the GLSL so the boat floats on the same surface.
-2. Allocation-free game objects: pooled coins (L521-528), instanced wake (L480-485) and ring pool (L543-551).
-3. Frame loop is well built: rAF first (L877-878), dt clamp against tab switches (L881), adaptive DPR with a floor (L884-892).
-
-### Weaknesses
-1. Empty catch blocks swallow errors (L175, L556, L598).
-2. Per-frame DOM writes: `ui.warn` class toggle (L744) and timer bar style string (L656).
-3. Viewport blocks pinch zoom (L5: maximum-scale=1, user-scalable=no), an accessibility regression; and short or dense names (L762-766, L166-168) hurt readability.
+- baca: div touch buttons, no theme variables. 7edf: no CSS variables. ddcd: very dense one-line code with short names.
 
 
 
-Full judge files and waste scores: ../../../judges/blind-20261203-opus/
+### judge3
+
+## B2-baca : 18/20, code 9/10
+1. 2. 2. 2 - island, cottage, lighthouse, beam. 3. 2. 4. 2. 5. 2. 6. 2. 7. 1 - flat water with pale smears, oversized disc wake; near-black rocks at night. 8. 2. 9. 1 - result rows lack dir isolation: "Score · النقاط: 0" renders as "Score · 0 :النقاط". 10. 2.
+Code: 2, 2, 2, 1 (no CSS variables), 2 (GPU waves, cached HUD).
+Strengths: clean readable code; clear Enter/Space restart hint and 600 ms guard.
+Weaknesses: bidi order on the game-over screen (shots m-over, over); wake discs cover the water (m-play).
+
+
+
+### judge4-gpt-6.3-astra
+
+## B2-baca — 19/20 · code 8/10
+
+33.553 KB · 729 lines · 0 errors · 4 warnings
+
+1. **2/2** No errors. Requests were limited to the permitted Three.js 0.170.0 module.
+2. **2/2** A primitive red-and-white tower and cottage stand on rocks. The rotating beam casts a bright moving pool across the water.
+3. **2/2** Up and Left changed speed and heading. Forward touch raised speed from 7.7 to 11.4.
+4. **2/2** A random pickup raised the score from 0 to 1. Best remained 1 after reload.
+5. **2/2** Start worked, rock contact produced a collision result and replay restored 0 points and 60 seconds.
+6. **2/2** The HUD passed 60, 31 and 2 seconds before timeout. The bright sea became a dark night scene.
+7. **1/2** The camera follows turns and shadows are present, but the near-black night water obscures the hull and the wake consists of discrete discs.
+8. **2/2** The animation callback continued without errors and the canvas filled the resized portrait viewport.
+9. **2/2** Arabic and English cover instructions, HUD, crash, timeout and replay with clear RTL result phrases.
+10. **2/2** The module and HTML close with a complete running game.
+
+**Code** (2, 2, 1, 1, 2) State, HUD and camera helpers are clear. Cached HUD values avoid redundant writes. Stored negative scores pass parsing and touch controls lose a standards point.
+
+**Strengths**
+
+- The illuminated coin and beam remain easy to find at night.
+- The camera widens its field of view for portrait play.
+
+**Weaknesses**
+
+- The dark hull nearly disappears against the unlit water.
+- Touch directions are div elements without native button semantics.
+
+
+
+Judge files: ../../../judges/blind-20261222/

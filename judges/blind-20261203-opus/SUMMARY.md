@@ -1,3 +1,5 @@
+> Superseded on 22 Dec 2026: our recording tool stopped both runs before the model's last check. These scores no longer count; see blind-20261222.
+
 # Blind round 2026-12-03 (Opus 5.5), same rubric and judges as blind-20261203
 Key: ../blind-key-20261203-opus.json (B1-0626 = Opus B1 20261203-211601, B2-bf41 = Opus B2 20261203-215140). J1 = Sonnet (headless Chromium), J2 = Haiku (code reading).
 

@@ -36,12 +36,5 @@
   "model": "amazon-bedrock/global.amazon.ergo-1.0",
   "context": 1048576
  },
- "note": "re-run: infrastructure/setup error (OpenCode default 32k cap), stated on screen",
- "browser_test_clicked": [
-  "lang-ar(select)",
-  "lang-en(select)",
-  "lang-fr(select)",
-  "lang-tr(select)",
-  "dark-mode"
- ]
+ "note": "re-run: infrastructure/setup error (OpenCode default 32k cap), stated on screen"
 }

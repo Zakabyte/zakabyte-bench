@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دفتر | ميزانية البيت في دفتر واحد</title>
+<meta name="description" content="دفتر تطبيق لميزانية البيت: سجّلوا المصروف معًا، ووزّعوا الدخل على أظرف، واعرفوا كم بقي لكم قبل نهاية الشهر.">
+<meta name="theme-color" content="#f6f8fd">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='5' width='24' height='24' rx='4' fill='%232340c7'/%3E%3Cpath d='M10 14h12M10 19h12M10 24h7' stroke='%23fff' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M10 2v6M16 2v6M22 2v6' stroke='%23d6304a' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<script>
+/* Runs before first paint so the saved theme and direction never flash. */
+(function () {
+  var d = document.documentElement, get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  d.classList.add('js');
+  var t = get('daftar-theme');
+  if (t !== 'dark' && t !== 'light') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  d.dataset.theme = t;
+  var l = get('daftar-lang');
+  if (['en', 'fr', 'tr'].indexOf(l) > -1) { d.lang = l; d.dir = 'ltr'; }
+})();
+</script>
+<style>
+/* ---------- Tokens ---------- */
+:root {
+  color-scheme: light;
+  --paper: #f6f8fd;
+  --sheet: #ffffff;
+  --ink: #17234a;
+  --ink-soft: #4a5678;
+  --rule: #d3deef;
+  --edge: #c3cfe4;
+  --pen: #2340c7;
+  --pen-strong: #182f9d;
+  --on-pen: #ffffff;
+  --margin: #d6304a;
+  --hl: #ffe16b;
+  --cover: #1e3199;
+  --cover-line: #6f83dc;
+  --on-cover: #ffffff;
+  --on-cover-soft: #d5ddff;
+  --tint: #e6ecfb;
+  --shadow: 0 1px 2px rgb(23 35 74 / .06), 0 12px 32px -12px rgb(23 35 74 / .18);
+  --shadow-up: 0 2px 4px rgb(23 35 74 / .08), 0 26px 48px -16px rgb(23 35 74 / .3);
+  --note: #ffe16b;
+  --note-ink: #17234a;
+  --display: "Avenir Next", "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --text: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  --h-lead: 1.12;
+  --h-track: -.022em;
+  --lead: 1.65;
+  --ease: cubic-bezier(.2, .75, .25, 1);
+  --gutter: clamp(16px, 4vw, 48px);
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #0f1529;
+  --sheet: #182140;
+  --ink: #e9edfa;
+  --ink-soft: #aeb9d8;
+  --rule: #2a3660;
+  --edge: #3a4877;
+  --pen: #a3b6ff;
+  --pen-strong: #c3d0ff;
+  --on-pen: #0f1529;
+  --margin: #ff7d8f;
+  --hl: #6a5410;
+  --cover: #24358f;
+  --cover-line: #7488e0;
+  --tint: #212c52;
+  --shadow: 0 1px 2px rgb(0 0 0 / .3), 0 12px 32px -12px rgb(0 0 0 / .5);
+  --shadow-up: 0 2px 4px rgb(0 0 0 / .3), 0 26px 48px -16px rgb(0 0 0 / .75);
+}
+/* Direction helpers: --from is where a line of writing starts. */
+[dir="ltr"] { --from: left; --unwritten: inset(-10% 100% -10% 0); --turn: 1; }
+[dir="rtl"] {
+  --from: right; --unwritten: inset(-10% 0 -10% 100%); --turn: -1;
+  --display: "SF Arabic", "Noto Kufi Arabic", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  --text: "SF Arabic", "Segoe UI", "Geeza Pro", "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+  --h-lead: 1.4; --h-track: 0; --lead: 1.85;
+}
+
+/* ---------- Base ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font: 400 1.0625rem/var(--lead) var(--text);
+  overflow-x: hidden; overflow-x: clip;
+  transition: background-color .3s, color .3s;
+}
+h1, h2, h3, p, ul, ol, dl, figure, blockquote { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+h1, h2, h3 { font-family: var(--display); line-height: var(--h-lead); letter-spacing: var(--h-track); text-wrap: balance; }
+h2 { font-size: clamp(1.8rem, 1.2rem + 2.1vw, 2.9rem); font-weight: 700; }
+h3 { font-size: 1.3rem; font-weight: 700; }
+p { text-wrap: pretty; }
+a { color: inherit; }
+button { font: inherit; color: inherit; cursor: pointer; }
+svg { display: block; }
+.wrap { width: 100%; max-width: 1280px; margin-inline: auto; padding-inline: var(--gutter); }
+section { padding-block: clamp(72px, 9vw, 128px); }
+.soft { color: var(--ink-soft); }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 3px; border-radius: 6px; }
+.skip {
+  position: fixed; inset-block-start: 10px; inset-inline-start: 16px; z-index: 60; padding: 10px 18px;
+  background: var(--pen); color: var(--on-pen); border-radius: 8px; transform: translateY(-200%);
+}
+.skip:focus { transform: none; }
+
+/* ---------- Header ---------- */
+.top {
+  position: sticky; top: 0; z-index: 40; background: var(--paper);
+  border-block-end: 1px solid var(--rule); padding-block-start: env(safe-area-inset-top, 0px);
+  transition: background-color .3s;
+}
+.top .wrap { display: flex; align-items: center; gap: 10px; min-height: 68px; }
+.logo { display: inline-flex; align-items: center; gap: 9px; font: 700 1.3rem/1.2 var(--display); text-decoration: none; margin-inline-end: auto; }
+.logo svg { width: 30px; height: 30px; flex: none; }
+.logo .rings { transition: transform .3s var(--ease); }
+.logo:hover .rings { transform: translateY(-2px); }
+.nav { display: none; gap: 28px; margin-inline-end: 20px; }
+.nav a, .foot a:not(.logo) {
+  text-decoration: none; padding-block: 6px;
+  background: linear-gradient(var(--margin), var(--margin)) var(--from) calc(100% - 3px) / 0 2px no-repeat;
+  transition: background-size .3s var(--ease);
+}
+.nav a:hover, .foot a:not(.logo):hover { background-size: 100% 2px; }
+.langs { display: flex; padding: 3px; border: 1px solid var(--edge); border-radius: 10px; background: var(--sheet); }
+.langs button {
+  min-width: 34px; height: 36px; padding: 0 7px; border: 0; border-radius: 7px; background: none;
+  font-size: .875rem; font-weight: 600; line-height: 1; color: var(--ink-soft); transition: background-color .2s, color .2s;
+}
+.langs button:hover { background: var(--tint); color: var(--ink); }
+.langs button[aria-pressed="true"] { background: var(--pen); color: var(--on-pen); }
+.theme { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--edge); border-radius: 10px; background: var(--sheet); transition: border-color .2s; }
+.theme:hover { border-color: var(--pen); }
+.theme svg { width: 20px; height: 20px; transition: transform .5s var(--ease); }
+.theme:hover svg { transform: rotate(25deg); }
+.theme .sun, [data-theme="dark"] .theme .moon { display: none; }
+[data-theme="dark"] .theme .sun { display: block; }
+@media (min-width: 960px) { .nav { display: flex; } .langs button { min-width: 42px; } }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 24px;
+  border: 2px solid var(--pen); border-radius: 10px; background: var(--pen); color: var(--on-pen);
+  font-weight: 700; line-height: 1.3; text-align: center; text-decoration: none;
+  transition: transform .2s var(--ease), background-color .2s, border-color .2s, box-shadow .25s;
+}
+.btn:hover { background: var(--pen-strong); border-color: var(--pen-strong); transform: translateY(-2px); box-shadow: var(--shadow); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn .arrow { width: 20px; height: 20px; flex: none; transform: scaleX(var(--turn)); transition: translate .25s var(--ease); }
+.btn:hover .arrow { translate: calc(4px * var(--turn)) 0; }
+.btn.line { background: transparent; color: var(--pen); }
+.btn.line:hover { background: var(--tint); border-color: var(--pen); }
+
+/* Marker-pen highlight */
+.hl, mark {
+  color: inherit; background: linear-gradient(var(--hl), var(--hl)) var(--from) 82% / 100% 46% no-repeat;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  padding-inline: .1em; margin-inline: -.1em; transition: background-size .9s .25s var(--ease);
+}
+mark { background-size: 100% 78%; background-position-y: 60%; }
+
+/* ---------- Hero ---------- */
+.hero { position: relative; padding-block: clamp(40px, 6vw, 88px) clamp(64px, 8vw, 112px); overflow: hidden; overflow: clip; }
+.hero::before { /* squared maths paper */
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 28px 28px, linear-gradient(90deg, var(--rule) 1px, transparent 1px) 50% 0 / 28px 28px;
+  -webkit-mask: linear-gradient(#000, transparent 94%); mask: linear-gradient(#000, transparent 94%); opacity: .6;
+}
+.hero .wrap { display: grid; gap: 56px; align-items: center; }
+.hero .wrap > * { min-width: 0; }
+.hero h1 { font-size: clamp(2.3rem, 1.35rem + 4vw, 4.5rem); font-weight: 800; }
+.hero .sub { margin-block: 22px 32px; max-width: 34em; font-size: clamp(1.1rem, 1rem + .4vw, 1.3rem); color: var(--ink-soft); }
+.cta { display: flex; flex-wrap: wrap; gap: 14px; }
+.fine { margin-block-start: 18px; font-size: .97rem; color: var(--ink-soft); }
+@media (min-width: 960px) { .hero .wrap { grid-template-columns: 1.1fr .9fr; } }
+
+/* Notebook */
+.stage { width: 100%; max-width: 450px; margin-inline: auto; }
+.nb { --r: 44px; position: relative; perspective: 1500px; }
+.nb-cover { position: absolute; inset: 14px -10px -14px; border-radius: 14px; background: var(--cover); box-shadow: var(--shadow-up); }
+.nb-page {
+  position: relative; height: calc(var(--r) * 9); padding-block-start: var(--r); border-radius: 8px; transform-origin: 50% 0;
+  background: repeating-linear-gradient(transparent 0 43px, var(--rule) 43px 44px) 0 0, var(--sheet);
+  box-shadow: 0 2px 10px rgb(10 18 50 / .16);
+}
+.nb-page::before { content: ""; position: absolute; inset-block: 0; inset-inline-start: 38px; width: 2px; background: var(--margin); opacity: .75; }
+.nb-page.flip { position: absolute; inset: 0; z-index: 2; backface-visibility: hidden; }
+.row { height: var(--r); padding-inline: 54px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; line-height: 1.3; white-space: nowrap; }
+.row b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.row.month { font: 700 1.35rem/1.3 var(--display); }
+.row.income { color: var(--ink-soft); }
+.row.left { font-weight: 700; font-size: 1.15rem; }
+.row.left > span { background: linear-gradient(var(--hl), var(--hl)) var(--from) 60% / 100% 80% no-repeat; padding: 2px 8px; margin-inline-start: -8px; }
+.row.left b { color: var(--pen); font-weight: 800; }
+.js .live .row.w { clip-path: var(--unwritten); }
+.js .live .row.w.on { clip-path: inset(-10% 0 -10% 0); transition: clip-path .66s .2s linear; }
+.nb-rings { position: absolute; inset: -13px 22px auto; height: 32px; z-index: 3; display: flex; justify-content: space-between; pointer-events: none; }
+.nb-rings i { width: 9px; border-radius: 6px; background: linear-gradient(90deg, #8d9ab9, #eef2fb 45%, #7583a5); box-shadow: 0 1px 2px rgb(0 0 0 / .3); }
+.pen { position: absolute; left: 0; top: 0; width: 92px; height: 92px; z-index: 4; pointer-events: none; filter: drop-shadow(4px 8px 5px rgb(10 18 50 / .25)); display: none; }
+.js .live .pen { display: block; }
+.under { position: relative; z-index: 5; display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-block-start: -18px; }
+.note { flex: 0 1 218px; min-width: 0; padding: 13px 16px 16px; background: var(--note); color: var(--note-ink); transform: rotate(calc(-2.5deg * var(--turn))); box-shadow: 0 12px 22px -10px rgb(10 18 50 / .5); font-size: .95rem; line-height: 1.45; }
+.note strong { display: block; font-weight: 700; }
+.note .bar { height: 10px; margin-block-start: 9px; border-radius: 5px; background: rgb(23 35 74 / .18); overflow: hidden; }
+.note .bar i { display: block; height: 100%; width: 72%; border-radius: 5px; background: #1e3199; transition: width .9s var(--ease); }
+.pause { flex: 0 1 auto; min-width: 0; text-align: start; display: none; align-items: center; gap: 7px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--sheet); font-size: .875rem; line-height: 1.2; transition: border-color .2s; }
+.js .live .pause { display: inline-flex; }
+.pause:hover { border-color: var(--pen); }
+.pause svg { width: 14px; height: 14px; flex: none; }
+.pause .play, .pause.off .hold { display: none; }
+.pause.off .play { display: block; transform: scaleX(var(--turn)); }
+
+/* ---------- Features ---------- */
+.head { max-width: 720px; margin-block-end: clamp(36px, 4.5vw, 60px); }
+.head p { margin-block-start: 12px; color: var(--ink-soft); }
+.grid3 { display: grid; gap: 24px; }
+@media (min-width: 900px) { .grid3 { grid-template-columns: repeat(3, 1fr); gap: 28px; } }
+.feat { position: relative; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; transition: transform .35s var(--ease), box-shadow .35s, border-color .3s; }
+.feat:hover { transform: translateY(-6px); box-shadow: var(--shadow-up); border-color: var(--edge); }
+.feat .pic { background: var(--tint); padding: 22px; }
+.feat .pic svg { width: 100%; height: 168px; }
+.feat .txt { padding: 24px 26px 30px; }
+.feat p { margin-block-start: 10px; color: var(--ink-soft); }
+.mirror { transform: scaleX(var(--turn)); }
+.s-sheet { fill: var(--sheet); stroke: var(--edge); stroke-width: 1.5; }
+.s-rule { stroke: var(--rule); stroke-width: 1.5; }
+.s-red { stroke: var(--margin); fill: none; }
+.s-pen { stroke: var(--pen); fill: none; }
+.f-pen { fill: var(--pen); } .f-red { fill: var(--margin); } .f-rule { fill: var(--rule); } .f-note { fill: var(--note); }
+.draw { stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+.env { transition: transform .4s var(--ease); }
+.feat:hover .env { transform: translateY(-7px); }
+.feat:hover .env:nth-child(2) { transition-delay: .06s; }
+.feat:hover .env:nth-child(3) { transition-delay: .12s; }
+.bell { transform-box: fill-box; transform-origin: 50% 0; }
+.feat:hover .bell { animation: ring .7s ease-in-out; }
+@keyframes ring { 20% { transform: rotate(14deg); } 45% { transform: rotate(-11deg); } 70% { transform: rotate(6deg); } }
+@keyframes ink { from { stroke-dashoffset: 1.02; } to { stroke-dashoffset: 0; } }
+.feat:hover .draw { animation: ink .9s var(--ease); }
+
+/* ---------- How ---------- */
+.how { background: var(--cover); color: var(--on-cover); }
+.how :focus-visible { outline-color: var(--note); }
+.steps { position: relative; display: grid; gap: 40px; }
+.steps li { position: relative; padding-inline-start: 76px; }
+.steps .n { position: absolute; inset-inline-start: 0; top: 0; z-index: 1; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--note); color: var(--note-ink); font: 800 1.4rem/1 var(--display); box-shadow: 0 0 0 8px var(--cover); }
+.steps p { margin-block-start: 8px; color: var(--on-cover-soft); max-width: 32em; }
+.steps h3 { font-size: 1.4rem; }
+.steps li:not(:last-child)::after { content: ""; position: absolute; inset-inline-start: 25px; top: 52px; bottom: -40px; border-inline-start: 2px dashed var(--cover-line); }
+@media (min-width: 900px) {
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 44px; }
+  .steps li { padding: 80px 0 0; }
+  .steps li:not(:last-child)::after { inset-inline: 60px -44px; top: 25px; bottom: auto; border: 0; border-block-start: 2px dashed var(--cover-line); }
+}
+
+/* ---------- Testimonials ---------- */
+.quotes { display: grid; gap: 40px; }
+.quotes figure { display: flex; flex-direction: column; gap: 24px; padding-inline-start: 22px; border-inline-start: 2px solid var(--margin); }
+.quotes blockquote { font-size: 1.25rem; line-height: calc(var(--lead) - .05); }
+.quotes figcaption { margin-block-start: auto; display: flex; align-items: center; gap: 13px; line-height: 1.45; }
+.quotes figcaption strong { display: block; }
+.quotes figcaption small { font-size: .95rem; color: var(--ink-soft); }
+.face { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--tint); color: var(--pen); font-weight: 700; line-height: 1; }
+@media (min-width: 900px) { .quotes { grid-template-columns: repeat(3, 1fr); gap: 44px; } }
+
+/* ---------- Pricing ---------- */
+.pricing { background: var(--tint); }
+.plans { display: grid; gap: 24px; max-width: 480px; margin-inline: auto; }
+.plan { position: relative; display: flex; flex-direction: column; padding: 32px 28px; background: var(--sheet); border: 1px solid var(--edge); border-radius: 16px; transition: transform .35s var(--ease), box-shadow .35s; }
+.plan:hover { transform: translateY(-6px); box-shadow: var(--shadow-up); }
+.plan h3 { font-size: 1.45rem; }
+.plan .for { color: var(--ink-soft); margin-block-start: 4px; }
+.price { display: flex; align-items: baseline; gap: 8px; margin-block: 22px; color: var(--ink-soft); }
+.price b { font: 800 3.2rem/1 var(--display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.plan ul { display: grid; gap: 11px; margin-block-end: 30px; padding-block-start: 22px; border-block-start: 1px solid var(--rule); }
+.plan li { display: flex; gap: 12px; line-height: 1.55; }
+.plan li::before { content: ""; flex: none; width: 7px; height: 13px; margin: 4px 4px 0; border: solid var(--pen); border-width: 0 2.5px 2.5px 0; transform: rotate(42deg); }
+.plan .btn { margin-block-start: auto; width: 100%; }
+.plan.best { background: var(--cover); border-color: var(--cover); color: var(--on-cover); box-shadow: var(--shadow-up); }
+.best .for, .best .price { color: var(--on-cover-soft); }
+.best .price b { color: var(--on-cover); }
+.best ul { border-color: var(--cover-line); }
+.best li::before { border-color: var(--note); }
+.best .btn { background: var(--note); border-color: var(--note); color: var(--note-ink); }
+.best .btn:hover { background: #fff; border-color: #fff; }
+.best :focus-visible { outline-color: #fff; }
+.badge { align-self: flex-start; margin-block-end: 14px; padding: 4px 12px; background: var(--note); color: var(--note-ink); border-radius: 6px; font-weight: 700; font-size: .92rem; line-height: 1.5; }
+@media (min-width: 960px) {
+  .plans { grid-template-columns: 1fr 1.12fr 1fr; align-items: center; max-width: none; }
+  .plan.best { padding: 44px 34px; }
+}
+
+/* ---------- FAQ ---------- */
+.faq .wrap { display: grid; gap: 8px 64px; }
+.qa { border-block-end: 1px solid var(--edge); }
+.qa h3 { font: inherit; letter-spacing: 0; }
+.qa button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 4px; background: none; border: 0; text-align: start; font: 700 1.15rem/1.5 var(--display); transition: color .2s; }
+.qa button:hover { color: var(--pen); }
+.qa .plus { position: relative; flex: none; width: 18px; height: 18px; transition: transform .35s var(--ease); }
+.qa .plus::before, .qa .plus::after { content: ""; position: absolute; background: var(--pen); border-radius: 2px; }
+.qa .plus::before { inset: 8px 0 auto; height: 2.5px; }
+.qa .plus::after { inset: 0 auto 0 8px; width: 2.5px; transition: transform .35s var(--ease); }
+.qa button[aria-expanded="true"] .plus { transform: rotate(180deg); }
+.qa button[aria-expanded="true"] .plus::after { transform: scaleY(0); }
+.ans { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .35s var(--ease), visibility .35s; }
+.ans > div { overflow: hidden; min-height: 0; }
+.ans p { padding: 0 4px 24px; color: var(--ink-soft); max-width: 62ch; }
+.js .ans:not(.open) { grid-template-rows: 0fr; visibility: hidden; }
+@media (min-width: 960px) { .faq .wrap { grid-template-columns: .8fr 1.2fr; } .faq .head { position: sticky; top: 120px; align-self: start; } }
+
+/* ---------- Footer ---------- */
+.foot { border-block-start: 1px solid var(--rule); padding-block: 48px calc(36px + env(safe-area-inset-bottom, 0px)); }
+.foot .wrap { display: grid; gap: 28px; }
+.foot .links { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+.foot p { color: var(--ink-soft); }
+.foot .legal { padding-block-start: 22px; border-block-start: 1px solid var(--rule); font-size: .95rem; display: flex; flex-wrap: wrap; gap: 4px 24px; justify-content: space-between; }
+@media (min-width: 800px) { .foot .wrap { grid-template-columns: 1fr auto; align-items: end; } .foot .legal { grid-column: 1 / -1; } }
+
+.toast {
+  position: fixed; inset-inline: 16px; inset-block-end: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 50; width: fit-content; max-width: min(460px, 100% - 32px); margin-inline: auto;
+  padding: 14px 20px; border-radius: 10px; background: var(--ink); color: var(--paper); line-height: 1.5; box-shadow: var(--shadow-up);
+  opacity: 0; visibility: hidden; transform: translateY(16px); transition: opacity .25s, transform .3s var(--ease), visibility .3s;
+}
+.toast.show { opacity: 1; visibility: visible; transform: none; }
+
+/* ---------- Motion ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .js .reveal { opacity: 0; transform: translateY(26px); }
+  .js .reveal.in { opacity: 1; transform: none; transition: opacity .7s var(--d, 0s) var(--ease), transform .7s var(--d, 0s) var(--ease); }
+  .js .reveal:not(.in) mark { background-size: 0 78%; }
+  .js .reveal:not(.in) .draw { stroke-dashoffset: 1.02; }
+  .js .reveal.in .draw { transition: stroke-dashoffset 1.3s calc(var(--d, 0s) + .35s) var(--ease); }
+  .hero h1 .hl { animation: swipe .9s .5s var(--ease) backwards; }
+  @keyframes swipe { from { background-size: 0 46%; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .btn:hover, .feat:hover, .plan:hover { transform: none; }
+}
+@media print { .js .reveal { opacity: 1; transform: none; } .js .ans { grid-template-rows: 1fr !important; visibility: visible !important; } .top { position: static; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main" data-i18n="skip">انتقلوا إلى المحتوى</a>
+
+<header class="top" id="top">
+  <div class="wrap">
+    <a class="logo" href="#top">
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect class="f-pen" x="4" y="5" width="24" height="24" rx="4"/><path d="M10 14.5h12M10 19.5h12M10 24.5h7" stroke="var(--on-pen)" stroke-width="2" stroke-linecap="round"/><path class="rings s-red" d="M10 2v6M16 2v6M22 2v6" stroke-width="2.6" stroke-linecap="round"/></svg>
+      <span data-i18n="brand">دفتر</span>
+    </a>
+    <nav class="nav" aria-label="التنقل الرئيسي" data-i18n-label="navLabel">
+      <a href="#features" data-i18n="navFeatures">المزايا</a>
+      <a href="#how" data-i18n="navHow">كيف يعمل</a>
+      <a href="#pricing" data-i18n="navPricing">الأسعار</a>
+      <a href="#faq" data-i18n="navFaq">الأسئلة</a>
+    </nav>
+    <div class="langs" role="group" aria-label="اللغة" data-i18n-label="langLabel">
+      <button type="button" data-lang="ar" lang="ar" aria-label="ع – العربية" aria-pressed="true">ع</button>
+      <button type="button" data-lang="en" lang="en" aria-label="EN – English" aria-pressed="false">EN</button>
+      <button type="button" data-lang="fr" lang="fr" aria-label="FR – Français" aria-pressed="false">FR</button>
+      <button type="button" data-lang="tr" lang="tr" aria-label="TR – Türkçe" aria-pressed="false">TR</button>
+    </div>
+    <button type="button" class="theme" id="theme" role="switch" aria-checked="false" aria-label="الوضع الداكن" data-i18n-label="themeLabel">
+      <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M18.7 5.3l-1.5 1.5M6.8 17.2l-1.5 1.5"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1" style="outline:none">
+  <section class="hero" aria-labelledby="h-hero">
+    <div class="wrap">
+      <div>
+        <h1 id="h-hero" data-i18n="heroTitle"><span class="hl">دفتر واحد</span> لمصروف البيت كلّه</h1>
+        <p class="sub" data-i18n="heroSub">سجّلوا ما تنفقونه معًا، وحدّدوا ميزانية لكل باب، واعرفوا كم بقي لكم قبل أن ينتهي الشهر.</p>
+        <div class="cta">
+          <a class="btn" href="#pricing"><span data-i18n="heroCta">ابدؤوا أول صفحة مجانًا</span><svg class="arrow" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10h13M11.5 5l5 5-5 5"/></svg></a>
+          <a class="btn line" href="#how" data-i18n="heroCta2">شاهدوا كيف يعمل</a>
+        </div>
+        <p class="fine" data-i18n="heroFine">مجاني لشخص واحد، ومن دون بطاقة مصرفية.</p>
+      </div>
+      <div class="stage" id="stage">
+        <div class="nb" role="img" aria-label="رسم متحرك لدفتر تُكتب فيه مصاريف الشهر سطرًا بعد سطر، ثم يظهر المبلغ المتبقي." data-i18n-label="nbLabel">
+          <div class="nb-cover"></div>
+          <div class="nb-page" id="page">
+            <div class="row month"><span id="month">مارس</span></div>
+            <div class="row income"><span data-i18n="nbIncome">الدخل</span><b data-money="2400">$2,400</b></div>
+            <div class="row w"><span data-i18n="nbRent">الإيجار</span><b data-cell="0">$850</b></div>
+            <div class="row w"><span data-i18n="nbFood">البقالة</span><b data-cell="1">$430</b></div>
+            <div class="row w"><span data-i18n="nbPower">الكهرباء</span><b data-cell="2">$90</b></div>
+            <div class="row w"><span data-i18n="nbSchool">المدرسة</span><b data-cell="3">$160</b></div>
+            <div class="row w left"><span data-i18n="nbLeft">المتبقي</span><b data-cell="4">$870</b></div>
+          </div>
+          <div class="nb-rings"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <svg class="pen" id="pen" viewBox="0 0 92 92"><path d="M3 89 9 71 21 83Z" fill="#f3d9b1"/><path d="M3 89 5.4 82 10 86.6Z" fill="#17234a"/><path d="M9 71 70 10 82 22 21 83Z" fill="#d6304a"/><path d="M13 75 74 14 78 18 17 79Z" fill="#f0667b"/><path d="M70 10 74 6a4 4 0 0 1 6 0l6 6a4 4 0 0 1 0 6l-4 4Z" fill="#17234a"/></svg>
+        </div>
+        <div class="under">
+          <div class="note"><strong data-i18n="noteTitle">ظرف البقالة</strong><span id="noteText">أُنفق $430 من $600</span><div class="bar"><i id="noteBar"></i></div></div>
+          <button type="button" class="pause" id="pause"><svg class="hold" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><rect x="2" y="1" width="3.6" height="12" rx="1"/><rect x="8.4" y="1" width="3.6" height="12" rx="1"/></svg><svg class="play" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M3 1.2v11.6L12.5 7Z"/></svg><span id="pauseText">إيقاف الحركة</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" aria-labelledby="h-feat">
+    <div class="wrap">
+      <div class="head reveal"><h2 id="h-feat" data-i18n="featTitle">ثلاثة أمور يتقنها دفتر</h2></div>
+      <div class="grid3">
+        <article class="feat reveal">
+          <div class="pic" aria-hidden="true"><svg class="mirror" viewBox="0 0 280 168" fill="none"><rect class="s-sheet" x="50" y="8" width="180" height="152" rx="8"/><path class="s-rule" d="M50 44h180M50 74h180M50 104h180M50 134h180"/><path class="s-red" d="M74 8v152" stroke-width="1.5"/><path class="s-pen draw" pathLength="1" stroke-width="4" d="M86 40c6-12 10-12 12-2s8 4 12-4 8 8 14 4 6-10 12-4 10 6 16 2 10-2 16 0"/><path class="s-red draw" pathLength="1" stroke-width="4" d="M86 100c8-12 12-8 12 0s10 2 14-6 8 10 14 6 10-10 14-2 12 2 18 0 12-2 20-2 10 0 16-2"/><circle class="f-pen" cx="36" cy="38" r="20"/><circle cx="36" cy="33" r="6.5" fill="var(--sheet)"/><path d="M24.500 48a11.500 9 0 0 1 23 0Z" fill="var(--sheet)"/><circle class="f-red" cx="244" cy="98" r="20"/><circle cx="244" cy="93" r="6.500" fill="var(--sheet)"/><path d="M232.500 108a11.500 9 0 0 1 23 0Z" fill="var(--sheet)"/></svg></div>
+          <div class="txt"><h3 data-i18n="f1t">دفتر يكتب فيه الجميع</h3><p data-i18n="f1d">ما يسجّله أحدكم يظهر عند الباقين فورًا، فلا يعود أحد يسأل: من دفع فاتورة الماء؟</p></div>
+        </article>
+        <article class="feat reveal" style="--d:.1s">
+          <div class="pic" aria-hidden="true"><svg viewBox="0 0 280 168" fill="none">
+            <g class="env"><rect class="f-note" x="24" y="26" width="52" height="60" rx="4"/><path class="s-sheet" d="M10 62h80v84a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6Z"/><path class="s-pen" d="m10 62 40 34 40-34" stroke-width="2.500" stroke-linejoin="round"/><rect class="f-rule" x="22" y="130" width="56" height="8" rx="4"/><rect class="f-pen" x="22" y="130" width="40" height="8" rx="4"/></g>
+            <g class="env"><rect class="f-note" x="114" y="42" width="52" height="50" rx="4"/><path class="s-sheet" d="M100 62h80v84a6 6 0 0 1-6 6h-68a6 6 0 0 1-6-6Z"/><path class="s-pen" d="m100 62 40 34 40-34" stroke-width="2.500" stroke-linejoin="round"/><rect class="f-rule" x="112" y="130" width="56" height="8" rx="4"/><rect class="f-pen" x="112" y="130" width="26" height="8" rx="4"/></g>
+            <g class="env"><rect class="f-note" x="204" y="54" width="52" height="40" rx="4"/><path class="s-sheet" d="M190 62h80v84a6 6 0 0 1-6 6h-68a6 6 0 0 1-6-6Z"/><path class="s-red" d="m190 62 40 34 40-34" stroke-width="2.500" stroke-linejoin="round"/><rect class="f-rule" x="202" y="130" width="56" height="8" rx="4"/><rect class="f-red" x="202" y="130" width="10" height="8" rx="4"/></g></svg></div>
+          <div class="txt"><h3 data-i18n="f2t">ظرف لكل باب من المصروف</h3><p data-i18n="f2d">وزّعوا الدخل على أظرف للبقالة والمدرسة والمواصلات، وينبّهكم دفتر حين يوشك أحدها على النفاد.</p></div>
+        </article>
+        <article class="feat reveal" style="--d:.2s">
+          <div class="pic" aria-hidden="true"><svg viewBox="0 0 280 168" fill="none"><rect class="s-sheet" x="50" y="18" width="180" height="142" rx="8"/><path class="f-pen" d="M50 46V26a8 8 0 0 1 8-8h164a8 8 0 0 1 8 8v20Z"/><path d="M90 10v16M190 10v16" stroke="var(--edge)" stroke-width="6" stroke-linecap="round"/><g class="f-rule"><rect x="68" y="60" width="20" height="16" rx="3"/><rect x="99" y="60" width="20" height="16" rx="3"/><rect x="130" y="60" width="20" height="16" rx="3"/><rect x="161" y="60" width="20" height="16" rx="3"/><rect x="192" y="60" width="20" height="16" rx="3"/><rect x="68" y="92" width="20" height="16" rx="3"/><rect x="130" y="92" width="20" height="16" rx="3"/><rect x="161" y="92" width="20" height="16" rx="3"/><rect x="192" y="92" width="20" height="16" rx="3"/><rect x="68" y="124" width="20" height="16" rx="3"/><rect x="99" y="124" width="20" height="16" rx="3"/><rect x="130" y="124" width="20" height="16" rx="3"/></g><rect class="f-pen" x="99" y="92" width="20" height="16" rx="3"/><path class="s-red draw" pathLength="1" stroke-width="3.500" d="M126 88c-10-10-38-8-40 10s24 24 38 16 10-26-8-30"/><g class="bell"><path class="f-note" d="M206 146c6-5 6-10 6-17a14 14 0 0 1 28 0c0 7 0 12 6 17Z" stroke="#17234a" stroke-width="2.500" stroke-linejoin="round"/><path d="M221 150a5 5 0 0 0 10 0Z" fill="#17234a" stroke="var(--sheet)" stroke-width="1"/></g></svg></div>
+          <div class="txt"><h3 data-i18n="f3t">فواتير لا تُنسى</h3><p data-i18n="f3d">يذكّركم دفتر بالإيجار والكهرباء والأقساط قبل موعدها بأيام، ويحجز قيمتها من ميزانية الشهر.</p></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="how" id="how" aria-labelledby="h-how">
+    <div class="wrap">
+      <div class="head reveal"><h2 id="h-how" data-i18n="howTitle">كيف يعمل دفتر؟</h2></div>
+      <ol class="steps">
+        <li class="reveal"><span class="n" aria-hidden="true">1</span><h3 data-i18n="s1t">اكتبوا دخل الشهر</h3><p data-i18n="s1d">أدخلوا الرواتب وأي دخل آخر. لا حاجة إلى ربط حسابكم المصرفي.</p></li>
+        <li class="reveal" style="--d:.12s"><span class="n" aria-hidden="true">2</span><h3 data-i18n="s2t">وزّعوه على الأظرف</h3><p data-i18n="s2d">يقترح عليكم دفتر تقسيمًا أوليًّا، ثم تعدّلونه بما يناسب بيتكم.</p></li>
+        <li class="reveal" style="--d:.24s"><span class="n" aria-hidden="true">3</span><h3 data-i18n="s3t">سجّلوا كلما أنفقتم</h3><p data-i18n="s3d">يكفي مبلغ وكلمة واحدة. وفي آخر الشهر تجدون الحساب جاهزًا.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="stories" aria-labelledby="h-say">
+    <div class="wrap">
+      <div class="head reveal"><h2 id="h-say" data-i18n="sayTitle">بيوت تكتب في دفتر</h2></div>
+      <div class="quotes">
+        <figure class="reveal"><blockquote><p data-i18n="q1">كنا نتجادل كل شهر حول السؤال نفسه: أين ذهب الراتب؟ <mark>الآن نفتح الصفحة فنجد الجواب.</mark></p></blockquote><figcaption><span class="face" aria-hidden="true" data-i18n="q1i">ل</span><span><strong data-i18n="q1n">ليلى حدّاد</strong><small data-i18n="q1r">أم لثلاثة أطفال، عمّان</small></span></figcaption></figure>
+        <figure class="reveal" style="--d:.12s"><blockquote><p data-i18n="q2">كان رمضان يقلب ميزانيتنا رأسًا على عقب. هذا العام <mark>خصّصنا له ظرفًا منذ رجب</mark>، فمرّ الشهر بهدوء.</p></blockquote><figcaption><span class="face" aria-hidden="true" data-i18n="q2i">ك</span><span><strong data-i18n="q2n">كريم بنعلي</strong><small data-i18n="q2r">معلّم، الدار البيضاء</small></span></figcaption></figure>
+        <figure class="reveal" style="--d:.24s"><blockquote><p data-i18n="q3">أسكن مع زميلتين، وكانت الفواتير تضيع بيننا. <mark>صار لكل فاتورة صاحب وموعد.</mark></p></blockquote><figcaption><span class="face" aria-hidden="true" data-i18n="q3i">إ</span><span><strong data-i18n="q3n">إليف يلدز</strong><small data-i18n="q3r">مهندسة، إزمير</small></span></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="pricing" id="pricing" aria-labelledby="h-price">
+    <div class="wrap">
+      <div class="head reveal"><h2 id="h-price" data-i18n="priceTitle">اختاروا ما يناسب بيتكم</h2><p data-i18n="priceSub">الأسعار بالدولار الأمريكي، ويمكنكم الإلغاء متى شئتم.</p></div>
+      <div class="plans">
+        <div class="reveal"><article class="plan" aria-labelledby="p1">
+          <h3 id="p1" data-i18n="p1n">الشخصية</h3><p class="for" data-i18n="p1d">لمن يدير مصروفه وحده</p>
+          <p class="price"><b data-money="0">$0</b> <span data-i18n="per">شهريًّا</span></p>
+          <ul><li><span data-i18n="p1a">مستخدم واحد</span></li><li><span data-i18n="p1b">خمسة أظرف</span></li><li><span data-i18n="p1c">تذكير بالفواتير</span></li></ul>
+          <button type="button" class="btn line" data-plan="p1n" data-i18n="p1cta">ابدؤوا مجانًا</button>
+        </article></div>
+        <div class="reveal" style="--d:.1s"><article class="plan best" aria-labelledby="p2">
+          <span class="badge" data-i18n="badge">الأنسب لمعظم البيوت</span>
+          <h3 id="p2" data-i18n="p2n">العائلية</h3><p class="for" data-i18n="p2d">لبيت يتقاسم المصروف</p>
+          <p class="price"><b data-money="5">$5</b> <span data-i18n="per">شهريًّا</span></p>
+          <ul><li><span data-i18n="p2a">حتى ستة أفراد</span></li><li><span data-i18n="p2b">أظرف بلا حد</span></li><li><span data-i18n="p2c">تذكير مشترك بالفواتير</span></li><li><span data-i18n="p2e">ملخّص في آخر كل شهر</span></li></ul>
+          <button type="button" class="btn" data-plan="p2n" data-i18n="p2cta">اختاروا العائلية</button>
+        </article></div>
+        <div class="reveal" style="--d:.2s"><article class="plan" aria-labelledby="p3">
+          <h3 id="p3" data-i18n="p3n">الموسّعة</h3><p class="for" data-i18n="p3d">لمن يدير أكثر من بيت</p>
+          <p class="price"><b data-money="9">$9</b> <span data-i18n="per">شهريًّا</span></p>
+          <ul><li><span data-i18n="p3a">كل ما في الخطة العائلية</span></li><li><span data-i18n="p3b">حتى خمسة عشر فردًا</span></li><li><span data-i18n="p3c">ثلاثة دفاتر منفصلة</span></li></ul>
+          <button type="button" class="btn line" data-plan="p3n" data-i18n="p3cta">اختاروا الموسّعة</button>
+        </article></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="faq" id="faq" aria-labelledby="h-faq">
+    <div class="wrap">
+      <div class="head reveal"><h2 id="h-faq" data-i18n="faqTitle">أسئلة قبل أن تبدؤوا</h2></div>
+      <div class="reveal">
+        <div class="qa"><h3><button type="button" id="q-1" aria-expanded="true" aria-controls="a-1"><span data-i18n="a1q">هل يجب أن أربط حسابي المصرفي؟</span><span class="plus" aria-hidden="true"></span></button></h3><div class="ans open" id="a-1" role="region" aria-labelledby="q-1"><div><p data-i18n="a1a">لا. تسجّلون المصروف بأنفسكم، ولا يطلب منكم دفتر بيانات حسابكم المصرفي أبدًا.</p></div></div></div>
+        <div class="qa"><h3><button type="button" id="q-2" aria-expanded="false" aria-controls="a-2"><span data-i18n="a2q">هل يرى الجميع كل ما أسجّله؟</span><span class="plus" aria-hidden="true"></span></button></h3><div class="ans" id="a-2" role="region" aria-labelledby="q-2"><div><p data-i18n="a2a">يرى أفراد البيت الصفحات المشتركة فقط. ويستطيع كل فرد أن يحتفظ بظرف خاص لا يراه سواه.</p></div></div></div>
+        <div class="qa"><h3><button type="button" id="q-3" aria-expanded="false" aria-controls="a-3"><span data-i18n="a3q">هل يمكنني استخدام عملة غير الدولار؟</span><span class="plus" aria-hidden="true"></span></button></h3><div class="ans" id="a-3" role="region" aria-labelledby="q-3"><div><p data-i18n="a3a">نعم. الاشتراك وحده يُدفع بالدولار، أما ميزانيتكم فتكتبونها بالعملة التي تختارونها.</p></div></div></div>
+        <div class="qa"><h3><button type="button" id="q-4" aria-expanded="false" aria-controls="a-4"><span data-i18n="a4q">هل يعمل دفتر من دون إنترنت؟</span><span class="plus" aria-hidden="true"></span></button></h3><div class="ans" id="a-4" role="region" aria-labelledby="q-4"><div><p data-i18n="a4a">نعم. سجّلوا مصروفكم في أي وقت، ويصل ما كتبتموه إلى بقية الأفراد فور عودة الاتصال.</p></div></div></div>
+        <div class="qa"><h3><button type="button" id="q-5" aria-expanded="false" aria-controls="a-5"><span data-i18n="a5q">ماذا يحدث لبياناتي إذا ألغيت الاشتراك؟</span><span class="plus" aria-hidden="true"></span></button></h3><div class="ans" id="a-5" role="region" aria-labelledby="q-5"><div><p data-i18n="a5a">تعودون إلى الخطة الشخصية، وتبقى صفحاتكم السابقة متاحة للقراءة. ويمكنكم حذفها نهائيًّا متى أردتم.</p></div></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="logo" href="#top"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect class="f-pen" x="4" y="5" width="24" height="24" rx="4"/><path d="M10 14.5h12M10 19.5h12M10 24.5h7" stroke="var(--on-pen)" stroke-width="2" stroke-linecap="round"/><path class="rings s-red" d="M10 2v6M16 2v6M22 2v6" stroke-width="2.6" stroke-linecap="round"/></svg><span data-i18n="brand">دفتر</span></a>
+      <p style="margin-block-start:10px" data-i18n="footTag">الحساب الواضح يريح البيت.</p>
+    </div>
+    <nav class="links" aria-label="روابط التذييل" data-i18n-label="footLabel">
+      <a href="#features" data-i18n="navFeatures">المزايا</a>
+      <a href="#how" data-i18n="navHow">كيف يعمل</a>
+      <a href="#pricing" data-i18n="navPricing">الأسعار</a>
+      <a href="#faq" data-i18n="navFaq">الأسئلة</a>
+    </nav>
+    <div class="legal"><p data-i18n="copy">© 2026 دفتر</p><p data-i18n="fiction">دفتر تطبيق خيالي، والشهادات الواردة هنا للعرض فقط.</p></div>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+'use strict';
+var root = document.documentElement;
+var $ = function (s, c) { return (c || document).querySelector(s); };
+var $$ = function (s, c) { return Array.prototype.slice.call((c || document).querySelectorAll(s)); };
+var save = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* storage blocked: choice lasts for this visit */ } };
+
+/* ---------- Copy ----------
+   Arabic lives in the markup itself and is read from there below;
+   only strings with no element of their own are listed under "ar". */
+var T = {
+ar: {
+  title: document.title, desc: $('meta[name=description]').content,
+  spent: 'أُنفق {a} من {b}', pause: 'إيقاف الحركة', play: 'تشغيل الحركة',
+  picked: 'اخترتم الخطة {p}. هذه صفحة تجريبية، والتسجيل غير متاح فيها.'
+},
+en: {
+  title: 'Daftar | The household budget in one notebook',
+  desc: 'Daftar is a household budgeting app: log spending together, split income into envelopes, and know what is left before the month ends.',
+  skip: 'Skip to content', brand: 'Daftar', navLabel: 'Main', navFeatures: 'Features', navHow: 'How it works', navPricing: 'Pricing', navFaq: 'Questions',
+  langLabel: 'Language', themeLabel: 'Dark mode',
+  heroTitle: '<span class="hl">One notebook</span> for the whole household’s money',
+  heroSub: 'Write down what you spend together, give every category a budget, and know what’s left before the month runs out.',
+  heroCta: 'Start your first page free', heroCta2: 'See how it works', heroFine: 'Free for one person. No bank card needed.',
+  nbLabel: 'Animated illustration: a notebook where the month’s expenses are written line by line, then the amount left over appears.',
+  nbIncome: 'Income', nbRent: 'Rent', nbFood: 'Groceries', nbPower: 'Electricity', nbSchool: 'School', nbLeft: 'Left over',
+  noteTitle: 'Groceries envelope', spent: '{a} of {b} spent', pause: 'Pause animation', play: 'Play animation',
+  featTitle: 'Three things Daftar does well',
+  f1t: 'A notebook everyone writes in', f1d: 'What one of you logs shows up for everyone else right away, so nobody has to ask who paid the water bill.',
+  f2t: 'An envelope for every expense', f2d: 'Split your income into envelopes for groceries, school and transport. Daftar warns you when one is running low.',
+  f3t: 'Bills you won’t forget', f3d: 'Daftar reminds you about rent, electricity and instalments days ahead, and sets the money aside in your monthly budget.',
+  howTitle: 'How Daftar works',
+  s1t: 'Write down the month’s income', s1d: 'Enter salaries and anything else coming in. There’s no need to link your bank account.',
+  s2t: 'Split it into envelopes', s2d: 'Daftar suggests a starting split, and you adjust it to suit your home.',
+  s3t: 'Log it as you spend', s3d: 'An amount and one word will do. At the end of the month, the sums are already done.',
+  sayTitle: 'Homes that write in Daftar',
+  q1: 'Every month we had the same argument: where did the salary go? <mark>Now we open the page and there’s the answer.</mark>', q1i: 'L', q1n: 'Layla Haddad', q1r: 'Mother of three, Amman',
+  q2: 'Ramadan used to turn our budget upside down. This year <mark>we started an envelope two months early</mark>, and the month went by calmly.', q2i: 'K', q2n: 'Karim Benali', q2r: 'Teacher, Casablanca',
+  q3: 'I live with two flatmates and bills used to get lost between us. <mark>Now every bill has an owner and a date.</mark>', q3i: 'E', q3n: 'Elif Yıldız', q3r: 'Engineer, İzmir',
+  priceTitle: 'Choose what suits your home', priceSub: 'Prices are in US dollars. Cancel whenever you like.', per: 'per month', badge: 'Best for most homes',
+  p1n: 'Personal', p1d: 'For managing your own spending', p1a: 'One person', p1b: 'Five envelopes', p1c: 'Bill reminders', p1cta: 'Start free',
+  p2n: 'Household', p2d: 'For a home that shares its costs', p2a: 'Up to six people', p2b: 'Unlimited envelopes', p2c: 'Shared bill reminders', p2e: 'A summary at the end of each month', p2cta: 'Choose Household',
+  p3n: 'Extended', p3d: 'For running more than one home', p3a: 'Everything in Household', p3b: 'Up to fifteen people', p3c: 'Three separate notebooks', p3cta: 'Choose Extended',
+  picked: 'You chose the {p} plan. This is a demo page, so sign-up isn’t available.',
+  faqTitle: 'Questions before you start',
+  a1q: 'Do I have to link my bank account?', a1a: 'No. You log your spending yourselves, and Daftar never asks for your bank details.',
+  a2q: 'Does everyone see everything I log?', a2a: 'Members of your home see shared pages only. Each person can also keep a private envelope that nobody else can see.',
+  a3q: 'Can I use a currency other than the dollar?', a3a: 'Yes. Only the subscription is paid in dollars. You keep your budget in whichever currency you choose.',
+  a4q: 'Does Daftar work offline?', a4a: 'Yes. Log your spending at any time, and it reaches everyone else as soon as you’re back online.',
+  a5q: 'What happens to my data if I cancel?', a5a: 'You go back to the Personal plan and can still read your earlier pages. You can delete them for good whenever you want.',
+  footTag: 'Clear sums make for a calmer home.', footLabel: 'Footer', copy: '© 2026 Daftar', fiction: 'Daftar is a fictional app, and its testimonials are for illustration only.'
+},
+fr: {
+  title: 'Daftar | Le budget du foyer dans un seul carnet',
+  desc: 'Daftar est une application de budget familial : notez vos dépenses ensemble, répartissez vos revenus en enveloppes et sachez ce qu’il reste avant la fin du mois.',
+  skip: 'Aller au contenu', brand: 'Daftar', navLabel: 'Navigation principale', navFeatures: 'Atouts', navHow: 'Fonctionnement', navPricing: 'Tarifs', navFaq: 'Questions',
+  langLabel: 'Langue', themeLabel: 'Mode sombre',
+  heroTitle: '<span class="hl">Un seul carnet</span> pour tout le budget de la maison',
+  heroSub: 'Notez ensemble ce que vous dépensez, fixez un budget par poste et sachez ce qu’il vous reste avant la fin du mois.',
+  heroCta: 'Ouvrir ma première page', heroCta2: 'Voir le fonctionnement', heroFine: 'Gratuit pour une personne, sans carte bancaire.',
+  nbLabel: 'Illustration animée : un carnet où les dépenses du mois s’écrivent ligne par ligne, puis le montant restant apparaît.',
+  nbIncome: 'Revenus', nbRent: 'Loyer', nbFood: 'Courses', nbPower: 'Électricité', nbSchool: 'École', nbLeft: 'Reste',
+  noteTitle: 'Enveloppe courses', spent: '{a} dépensés sur {b}', pause: 'Mettre en pause', play: 'Relancer l’animation',
+  featTitle: 'Trois choses que Daftar fait bien',
+  f1t: 'Un carnet où chacun écrit', f1d: 'Ce que l’un de vous note apparaît aussitôt chez les autres. Plus besoin de demander qui a payé la facture d’eau.',
+  f2t: 'Une enveloppe par dépense', f2d: 'Répartissez vos revenus entre les courses, l’école et les transports. Daftar vous prévient quand une enveloppe s’épuise.',
+  f3t: 'Des factures jamais oubliées', f3d: 'Daftar vous rappelle le loyer, l’électricité et les échéances quelques jours avant, et réserve la somme dans le budget du mois.',
+  howTitle: 'Comment fonctionne Daftar ?',
+  s1t: 'Notez les revenus du mois', s1d: 'Saisissez les salaires et toute autre rentrée d’argent. Inutile de relier votre compte bancaire.',
+  s2t: 'Répartissez-les en enveloppes', s2d: 'Daftar propose une première répartition, que vous ajustez à votre foyer.',
+  s3t: 'Notez au fil des dépenses', s3d: 'Un montant et un mot suffisent. À la fin du mois, les comptes sont déjà faits.',
+  sayTitle: 'Ils tiennent leurs comptes dans Daftar',
+  q1: 'Chaque mois, la même dispute : où est passé le salaire ? <mark>Maintenant, on ouvre la page et la réponse est là.</mark>', q1i: 'L', q1n: 'Layla Haddad', q1r: 'Mère de trois enfants, Amman',
+  q2: 'Le ramadan bouleversait notre budget. Cette année, <mark>nous avons ouvert une enveloppe deux mois avant</mark>, et tout s’est passé sereinement.', q2i: 'K', q2n: 'Karim Benali', q2r: 'Enseignant, Casablanca',
+  q3: 'Je vis avec deux colocataires et les factures se perdaient entre nous. <mark>Désormais, chacune a un responsable et une date.</mark>', q3i: 'E', q3n: 'Elif Yıldız', q3r: 'Ingénieure, Izmir',
+  priceTitle: 'Choisissez ce qui convient à votre foyer', priceSub: 'Prix en dollars américains. Résiliez quand vous voulez.', per: 'par mois', badge: 'Idéal pour la plupart des foyers',
+  p1n: 'Personnelle', p1d: 'Pour gérer seul ses dépenses', p1a: 'Une personne', p1b: 'Cinq enveloppes', p1c: 'Rappels de factures', p1cta: 'Commencer gratuitement',
+  p2n: 'Familiale', p2d: 'Pour un foyer qui partage ses frais', p2a: 'Jusqu’à six personnes', p2b: 'Enveloppes illimitées', p2c: 'Rappels de factures partagés', p2e: 'Un bilan à la fin de chaque mois', p2cta: 'Choisir Familiale',
+  p3n: 'Élargie', p3d: 'Pour gérer plusieurs foyers', p3a: 'Tout le contenu de Familiale', p3b: 'Jusqu’à quinze personnes', p3c: 'Trois carnets séparés', p3cta: 'Choisir Élargie',
+  picked: 'Vous avez choisi la formule {p}. Cette page est une démonstration : l’inscription n’est pas disponible.',
+  faqTitle: 'Vos questions avant de commencer',
+  a1q: 'Dois‑je relier mon compte bancaire ?', a1a: 'Non. Vous notez vous-mêmes vos dépenses, et Daftar ne demande jamais vos coordonnées bancaires.',
+  a2q: 'Tout le monde voit‑il ce que je note ?', a2a: 'Les membres du foyer ne voient que les pages partagées. Chacun peut aussi garder une enveloppe privée, invisible pour les autres.',
+  a3q: 'Puis‑je utiliser une autre monnaie que le dollar ?', a3a: 'Oui. Seul l’abonnement se paie en dollars. Vous tenez votre budget dans la monnaie de votre choix.',
+  a4q: 'Daftar fonctionne‑t‑il hors connexion ?', a4a: 'Oui. Notez vos dépenses à tout moment : elles parviennent aux autres dès que la connexion revient.',
+  a5q: 'Que deviennent mes données si je résilie ?', a5a: 'Vous revenez à la formule Personnelle et vos anciennes pages restent consultables. Vous pouvez les supprimer définitivement quand vous le souhaitez.',
+  footTag: 'Des comptes clairs, une maison sereine.', footLabel: 'Pied de page', copy: '© 2026 Daftar', fiction: 'Daftar est une application fictive ; les témoignages sont donnés à titre d’illustration.'
+},
+tr: {
+  title: 'Daftar | Evin bütçesi tek defterde',
+  desc: 'Daftar bir ev bütçesi uygulamasıdır: harcamaları birlikte yazın, geliri zarflara bölün, ay bitmeden ne kaldığını bilin.',
+  skip: 'İçeriğe geç', brand: 'Daftar', navLabel: 'Ana menü', navFeatures: 'Özellikler', navHow: 'Nasıl çalışır', navPricing: 'Fiyatlar', navFaq: 'Sorular',
+  langLabel: 'Dil', themeLabel: 'Karanlık mod',
+  heroTitle: 'Evin bütün harcamaları <span class="hl">tek defterde</span>',
+  heroSub: 'Harcamalarınızı birlikte yazın, her kaleme bir bütçe ayırın, ay bitmeden elinizde ne kaldığını bilin.',
+  heroCta: 'İlk sayfanızı ücretsiz açın', heroCta2: 'Nasıl çalıştığını görün', heroFine: 'Tek kişi için ücretsiz. Banka kartı gerekmez.',
+  nbLabel: 'Hareketli çizim: ayın harcamaları deftere satır satır yazılıyor, ardından kalan tutar beliriyor.',
+  nbIncome: 'Gelir', nbRent: 'Kira', nbFood: 'Market', nbPower: 'Elektrik', nbSchool: 'Okul', nbLeft: 'Kalan',
+  noteTitle: 'Market zarfı', spent: 'Harcanan: {a} / {b}', pause: 'Animasyonu durdur', play: 'Animasyonu oynat',
+  featTitle: 'Daftar’ın iyi yaptığı üç şey',
+  f1t: 'Herkesin yazdığı bir defter', f1d: 'Birinizin yazdığını diğerleri anında görür. Su faturasını kimin ödediğini sormaya gerek kalmaz.',
+  f2t: 'Her harcamaya bir zarf', f2d: 'Gelirinizi market, okul ve ulaşım zarflarına bölün. Biri azaldığında Daftar sizi uyarır.',
+  f3t: 'Unutulmayan faturalar', f3d: 'Daftar kirayı, elektriği ve taksitleri günler öncesinden hatırlatır, tutarını ayın bütçesinden ayırır.',
+  howTitle: 'Daftar nasıl çalışır?',
+  s1t: 'Ayın gelirini yazın', s1d: 'Maaşları ve diğer gelirleri girin. Banka hesabınızı bağlam\u0061nız gerekmez.',
+  s2t: 'Zarflara bölün', s2d: 'Daftar size bir başlangıç dağılımı önerir, siz de evinize göre düzenlersiniz.',
+  s3t: 'Harcadıkça yazın', s3d: 'Bir tutar ve tek bir kelime yeter. Ay sonunda hesap hazırdır.',
+  sayTitle: 'Hesabını Daftar’da tutan evler',
+  q1: 'Her ay aynı tartışma: maaş nereye gitti? <mark>Artık sayfayı açıyoruz, cevap orada.</mark>', q1i: 'L', q1n: 'Leyla Haddad', q1r: 'Üç çocuk annesi, Amman',
+  q2: 'Ramazan bütçemizi altüst ederdi. Bu yıl <mark>iki ay önceden bir zarf açtık</mark>, ay huzur içinde geçti.', q2i: 'K', q2n: 'Karim Benali', q2r: 'Öğretmen, Kazablanka',
+  q3: 'İki ev arkadaşımla yaşıyorum, faturalar aramızda kaybolurdu. <mark>Artık her faturanın bir sahibi ve bir tarihi var.</mark>', q3i: 'E', q3n: 'Elif Yıldız', q3r: 'Mühendis, İzmir',
+  priceTitle: 'Evinize uygun olanı seçin', priceSub: 'Fiyatlar ABD doları cinsindendir. Dilediğiniz zam\u0061n iptal edebilirsiniz.', per: 'aylık', badge: 'Çoğu ev için en uygunu',
+  p1n: 'Kişisel', p1d: 'Kendi harcamasını yönetenler için', p1a: 'Tek kişi', p1b: 'Beş zarf', p1c: 'Fatura hatırlatmaları', p1cta: 'Ücretsiz başlayın',
+  p2n: 'Aile', p2d: 'Masrafı paylaşan evler için', p2a: 'En fazla altı kişi', p2b: 'Sınırsız zarf', p2c: 'Ortak fatura hatırlatmaları', p2e: 'Her ay sonunda bir özet', p2cta: 'Aile planını seçin',
+  p3n: 'Geniş Aile', p3d: 'Birden fazla evi yönetenler için', p3a: 'Aile planındaki her şey', p3b: 'En fazla on beş kişi', p3c: 'Üç ayrı defter', p3cta: 'Geniş Aile planını seçin',
+  picked: '{p} planını seçtiniz. Bu bir tanıtım sayfası olduğu için kayıt yapılamıyor.',
+  faqTitle: 'Başlamadan önce sorular',
+  a1q: 'Banka hesabımı bağlamak zorunda mıyım?', a1a: 'Hayır. Harcamalarınızı kendiniz yazarsınız, Daftar banka bilgilerinizi asla istemez.',
+  a2q: 'Yazdığım her şeyi herkes görür mü?', a2a: 'Ev halkı yalnızca ortak sayfaları görür. Herkes, başkasının göremeyeceği özel bir zarf da tutabilir.',
+  a3q: 'Dolar dışında bir para birimi kullanabilir miyim?', a3a: 'Evet. Yalnızca abonelik dolarla ödenir. Bütçenizi istediğiniz para biriminde tutarsınız.',
+  a4q: 'Daftar internet olmadan çalışır mı?', a4a: 'Evet. Harcam\u0061nızı istediğiniz an yazın, bağlantı gelir gelmez diğerlerine ulaşır.',
+  a5q: 'Aboneliği iptal edersem verilerime ne olur?', a5a: 'Kişisel plana dönersiniz, eski sayfalarınızı okumaya devam edersiniz. Dilediğiniz zam\u0061n kalıcı olarak silebilirsiniz.',
+  footTag: 'Hesap netse ev huzurludur.', footLabel: 'Alt menü', copy: '© 2026 Daftar', fiction: 'Daftar kurgusal bir uygulamadır, yorumlar yalnızca örnektir.'
+}};
+$$('[data-i18n]').forEach(function (el) { T.ar[el.dataset.i18n] = el.innerHTML.trim(); });
+$$('[data-i18n-label]').forEach(function (el) { T.ar[el.dataset.i18nLabel] = el.getAttribute('aria-label'); });
+
+var lang = T[root.lang] ? root.lang : 'ar';
+var LOCALE = { ar: 'ar-EG-u-nu-latn', en: 'en-US', fr: 'fr-FR', tr: 'tr-TR' };
+/* Isolated left-to-right so amounts never get reordered inside Arabic text. */
+function money(n) {
+  var s = new Intl.NumberFormat(lang === 'ar' ? 'en-US' : LOCALE[lang], { useGrouping: true }).format(n);
+  return '\u2066' + (lang === 'ar' || lang === 'en' ? '$' + s : s + '\u00a0$') + '\u2069';
+}
+function fill(s, o) { return s.replace(/\{(\w)\}/g, function (_, k) { return o[k]; }); }
+
+/* ---------- Hero notebook ---------- */
+var stage = $('#stage'), page = $('#page'), pen = $('#pen'), pauseBtn = $('#pause'), lines = $$('.row.w', page);
+var INCOME = 2400, FOOD_BUDGET = 600;
+var MONTHS = [[850, 520, 110, 240], [850, 465, 95, 180], [850, 430, 90, 160]]; // January to March
+var still = matchMedia('(prefers-reduced-motion: reduce)');
+var m = 0, step = 0, timer = 0, paused = false, onScreen = true, penAt = null;
+
+function fillPage() {
+  var v = MONTHS[m], left = v.reduce(function (a, b) { return a - b; }, INCOME);
+  $$('[data-cell]', page).forEach(function (c, i) { c.textContent = money(i < 4 ? v[i] : left); });
+  var name = new Intl.DateTimeFormat(LOCALE[lang], { month: 'long' }).format(new Date(2026, m, 15));
+  $('#month').textContent = name.charAt(0).toLocaleUpperCase(LOCALE[lang]) + name.slice(1);
+}
+function fillNote() {
+  var spent = MONTHS[m][1];
+  $('#noteText').textContent = fill(T[lang].spent, { a: money(spent), b: money(FOOD_BUDGET) });
+  $('#noteBar').style.width = spent / FOOD_BUDGET * 100 + '%';
+}
+function movePen(row) {
+  var rtl = root.dir === 'rtl', w = page.offsetWidth, y = row.offsetTop + row.offsetHeight - 10 - 92;
+  var at = function (x, dy) { return 'translate(' + (rtl ? x - 92 : x) + 'px,' + (y + dy) + 'px) scaleX(' + (rtl ? -1 : 1) + ')'; }; // mirrored in RTL so it never hides the amounts
+  var a = rtl ? w - 54 : 54, b = rtl ? 22 : w - 22;
+  var frames = [{ transform: penAt || at(a, -20) }];
+  for (var i = 0; i <= 8; i++) frames.push({ transform: at(a + (b - a) * i / 8, i % 2 ? -7 : 0), offset: .23 + .77 * i / 8 });
+  penAt = at(b, 0);
+  pen.style.transform = penAt;
+  pen.animate(frames, { duration: 860 });
+}
+function flip() {
+  var old = page.cloneNode(true);
+  old.removeAttribute('id');
+  $$('[id]', old).forEach(function (e) { e.removeAttribute('id'); });
+  old.classList.add('flip');
+  page.after(old);
+  old.animate([{ transform: 'rotateX(0)', opacity: 1 }, { transform: 'rotateX(60deg)', opacity: 1, offset: .6 }, { transform: 'rotateX(100deg)', opacity: 0 }],
+    { duration: 750, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }).onfinish = function () { old.remove(); };
+  m = (m + 1) % MONTHS.length;
+  clearLines(); fillPage();
+}
+function clearLines() { step = 0; lines.forEach(function (l) { l.classList.remove('on'); }); }
+function tick() {
+  var wait = 930;
+  if (step < lines.length) {
+    movePen(lines[step]); lines[step].classList.add('on');
+    if (step === 1) fillNote();
+    if (step === lines.length - 1) wait = 3200;
+    step++;
+  } else flip();
+  timer = setTimeout(tick, wait);
+}
+function play() {
+  clearTimeout(timer);
+  if (!still.matches && !paused && onScreen && !document.hidden) timer = setTimeout(tick, 450);
+}
+function setupNotebook() {
+  $$('.flip', stage).forEach(function (e) { e.remove(); });
+  stage.classList.toggle('live', !still.matches);
+  penAt = null; pen.style.transform = root.dir === 'rtl' ? 'translate(-32px,60px) scaleX(-1)' : 'translate(' + (page.offsetWidth - 60) + 'px,60px)';
+  clearLines();
+  if (still.matches) m = MONTHS.length - 1;
+  if (paused) { lines.forEach(function (l) { l.classList.add('on'); }); step = lines.length; }
+  fillPage(); fillNote(); play();
+}
+function labelPause() { pauseBtn.classList.toggle('off', paused); $('#pauseText').textContent = T[lang][paused ? 'play' : 'pause']; }
+pauseBtn.addEventListener('click', function () { paused = !paused; labelPause(); play(); });
+document.addEventListener('visibilitychange', play);
+still.addEventListener('change', setupNotebook);
+
+/* ---------- Language ---------- */
+function setLang(next) {
+  lang = next;
+  var t = T[lang];
+  root.lang = lang; root.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.title; $('meta[name=description]').content = t.desc;
+  $$('[data-i18n]').forEach(function (el) { el.innerHTML = t[el.dataset.i18n]; });
+  $$('[data-i18n-label]').forEach(function (el) { el.setAttribute('aria-label', t[el.dataset.i18nLabel]); });
+  $$('[data-money]').forEach(function (el) { el.textContent = money(+el.dataset.money); });
+  $$('[data-lang]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.lang === lang)); });
+  hideToast(); labelPause(); setupNotebook();
+}
+$$('[data-lang]').forEach(function (b) {
+  b.addEventListener('click', function () { if (b.dataset.lang !== lang) setLang(b.dataset.lang); save('daftar-lang', lang); });
+});
+
+/* ---------- Theme ---------- */
+var themeBtn = $('#theme');
+function setTheme(t) {
+  root.dataset.theme = t;
+  themeBtn.setAttribute('aria-checked', String(t === 'dark'));
+  $('meta[name=theme-color]').content = t === 'dark' ? '#0f1529' : '#f6f8fd';
+}
+themeBtn.addEventListener('click', function () {
+  var t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  setTheme(t); save('daftar-theme', t);
+});
+
+/* ---------- FAQ ---------- */
+$$('.qa button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var open = b.getAttribute('aria-expanded') !== 'true';
+    b.setAttribute('aria-expanded', String(open));
+    document.getElementById(b.getAttribute('aria-controls')).classList.toggle('open', open);
+  });
+});
+
+/* ---------- Plan buttons ---------- */
+var toast = $('#toast'), toastTimer;
+function hideToast() { clearTimeout(toastTimer); toast.classList.remove('show'); }
+$$('[data-plan]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    hideToast();
+    toast.textContent = fill(T[lang].picked, { p: T[lang][b.dataset.plan] });
+    toast.classList.add('show');
+    toastTimer = setTimeout(hideToast, 6000);
+  });
+});
+
+/* ---------- Start ---------- */
+setTheme(root.dataset.theme);
+setLang(lang);
+if ('IntersectionObserver' in window) {
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: .12 });
+  $$('.reveal').forEach(function (el) { io.observe(el); });
+  new IntersectionObserver(function (es) { onScreen = es[es.length - 1].isIntersecting; play(); }).observe(stage);
+} else $$('.reveal').forEach(function (el) { el.classList.add('in'); });
+})();
+</script>
+</body>
+</html>
